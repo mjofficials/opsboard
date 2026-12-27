@@ -69,7 +69,7 @@ export default function LoginPage() {
               disabled={isLoading}
             />
             <Link
-              href="#"
+              href="/forgot-password"
               className="absolute right-0 -top-1.5 text-sm font-medium text-primary hover:underline"
             >
               Forgot password?

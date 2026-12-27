@@ -3,6 +3,9 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
+import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { ResetPasswordDto } from './dto/reset-password.dto.js';
+import { LimitAttempts } from './attempt-limit.js';
 import type { Response, Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
@@ -37,9 +40,11 @@ export class AuthController {
 
   @HttpCode(HttpStatus.OK)
   @Post('login')
+  @LimitAttempts(10, 1)
   @ApiOperation({ summary: 'Log in and receive a secure HTTP-Only cookie' })
   @ApiResponse({ status: 200, description: 'Logged in successfully.' })
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) response: Response) {
     const { access_token, user } = await this.authService.login(loginDto);
     
@@ -54,6 +59,29 @@ export class AuthController {
     });
 
     return { message: 'Logged in successfully', user };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('forgot-password')
+  @LimitAttempts(5, 15)
+  @ApiOperation({ summary: 'Email a link to set a new password' })
+  @ApiResponse({ status: 200, description: 'Same answer whether or not the account exists.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async forgotPassword(@Body() { email }: ForgotPasswordDto) {
+    await this.authService.sendPasswordReset(email);
+    return { message: 'If an account exists for this email, a reset link has been sent' };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('reset-password')
+  @LimitAttempts(10, 15)
+  @ApiOperation({ summary: 'Set a new password with the token from the email' })
+  @ApiResponse({ status: 200, description: 'Password changed, and all sessions ended.' })
+  @ApiResponse({ status: 400, description: 'The link is invalid, used or expired.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async resetPassword(@Body() { token, password }: ResetPasswordDto) {
+    await this.authService.resetPassword(token, password);
+    return { message: 'Password changed successfully' };
   }
 
   @UseGuards(JwtAuthGuard)

@@ -39,8 +39,10 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         }
       }
     });
+    // Tokens from before session versions existed count as version 0
+    const isCurrentSession = (payload.sessionVersion ?? 0) === user?.sessionVersion;
     // Also ends existing sessions once an account is suspended or deactivated
-    if (!user || user.status !== 'ACTIVE') {
+    if (!user || !isCurrentSession || user.status !== 'ACTIVE') {
       throw new UnauthorizedException();
     }
     

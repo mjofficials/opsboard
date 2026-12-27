@@ -1,7 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
-import { Resend } from 'resend';
+import { EmailService } from '../email/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamFilterDto } from './dto/team-filter.dto.js';
 import { removeMembership } from '../users/membership.js';
@@ -17,15 +16,10 @@ const emailFilter = (email: string) =>
 
 @Injectable()
 export class TeamsService {
-  private resend: Resend;
-
   constructor(
     private readonly prisma: PrismaService,
-    private configService: ConfigService,
-  ) {
-    const resendKey = this.configService.get<string>('RESEND_API_KEY') || process.env.RESEND_API_KEY;
-    this.resend = new Resend(resendKey || 'mock_key');
-  }
+    private readonly emailService: EmailService,
+  ) {}
 
   async create(actor: AuthenticatedUser, createTeamDto: CreateTeamDto) {
     const { email, role } = createTeamDto;
@@ -55,25 +49,12 @@ export class TeamsService {
       ? await this.prisma.organizationMember.update({ where: { id: existing.id }, data: { ...invite, userId: null }, omit })
       : await this.prisma.organizationMember.create({ data: { ...invite, organizationId }, omit });
 
-    const appUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
-    const inviteUrl = `${appUrl}/invite?token=${inviteToken}`;
-    
-    const resendKey = this.configService.get<string>('RESEND_API_KEY') || process.env.RESEND_API_KEY;
-    if (resendKey) {
-      try {
-        const res = await this.resend.emails.send({
-          from: 'Opsboard <onboarding@opsboard.co.in>',
-          to: email,
-          subject: 'You have been invited to join Opsboard',
-          html: `<p>You have been invited to join an organization on Opsboard.</p><p><a href="${inviteUrl}">Click here to accept the invitation</a></p>`
-        });
-        console.log('[Resend Email Success]:', res);
-      } catch (error) {
-        console.error('Failed to send invite email:', error);
-      }
-    } else {
-      console.log(`\n[Mock Email] User invited. Link: ${inviteUrl}\n`);
-    }
+    await this.emailService.sendLink(
+      email,
+      'You have been invited to join Opsboard',
+      'You have been invited to join an organization on Opsboard.',
+      { label: 'Click here to accept the invitation', url: this.emailService.webUrl(`/invite?token=${inviteToken}`) },
+    );
 
     return member;
   }

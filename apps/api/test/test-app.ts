@@ -45,7 +45,7 @@ export async function createTestApp() {
   /** Sets the role of the user behind `call`; null means no organization. */
   const signInAs = (role: string | null, status = 'ACTIVE') =>
     prisma.user.findUnique.mockResolvedValue({
-      id: 'me', email: 'me@example.com', name: 'Me', status,
+      id: 'me', email: 'me@example.com', name: 'Me', status, sessionVersion: 0,
       memberships: role ? [{ organizationId: ORG, role, organization: { name: 'Org', logoPath: null } }] : [],
     });
 

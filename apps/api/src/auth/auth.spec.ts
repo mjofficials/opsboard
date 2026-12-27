@@ -1,6 +1,7 @@
 import { ConfigService } from '@nestjs/config';
 import * as bcrypt from 'bcrypt';
 import request from 'supertest';
+import { EmailService } from '../email/email.service.js';
 import { createTestApp, ORG, type TestApp } from '../../test/test-app.js';
 
 const EMAIL = 'new@example.com';
@@ -18,7 +19,7 @@ describe('Authentication', () => {
 
   const post = (path: string, body?: object) => request(app.getHttpServer()).post(path).send(body);
   const account = async () => ({
-    id: 'u1', email: EMAIL, name: 'New', status: 'ACTIVE', password: await bcrypt.hash(PASSWORD, 4),
+    id: 'u1', email: EMAIL, name: 'New', status: 'ACTIVE', sessionVersion: 0, password: await bcrypt.hash(PASSWORD, 4),
     memberships: [{ organizationId: ORG, role: 'OWNER', organization: { name: 'Org', logoPath: null } }],
   });
 
@@ -98,6 +99,88 @@ describe('Authentication', () => {
     it('end on logout', async () => {
       const res = await post('/auth/logout').expect(200);
       expect(res.headers['set-cookie'][0]).toMatch(/^access_token=;.*Expires=Thu, 01 Jan 1970/);
+    });
+  });
+
+  describe('password reset', () => {
+    const requestLink = () => post('/auth/forgot-password', { email: EMAIL }).expect(200);
+
+    it('emails a link holding a token that is stored only as a hash', async () => {
+      const sendLink = vi.spyOn(app.get(EmailService), 'sendLink').mockResolvedValue();
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      await requestLink();
+
+      const [to, , , link] = sendLink.mock.calls[0];
+      expect(to).toBe(EMAIL);
+      const token = new URL(link.url).searchParams.get('token')!;
+      const { where, data } = prisma.user.updateMany.mock.calls[0][0];
+      expect(where).toMatchObject({ email: EMAIL, status: 'ACTIVE' });
+      expect(data.passwordResetHash).toMatch(/^[0-9a-f]{64}$/);
+      expect(data.passwordResetHash).not.toBe(token);
+
+      await post('/auth/reset-password', { token, password: 'new-password' }).expect(200);
+      const reset = prisma.user.updateMany.mock.lastCall?.[0];
+      expect(reset.where).toEqual({
+        passwordResetHash: data.passwordResetHash, passwordResetExpiresAt: { gt: expect.any(Date) }, status: 'ACTIVE',
+      });
+      expect(reset.data).toMatchObject({ passwordResetHash: null, passwordResetExpiresAt: null, sessionVersion: { increment: 1 } });
+      expect(await bcrypt.compare('new-password', reset.data.password)).toBe(true);
+    });
+
+    it('gives the same answer for an unknown email, and sends nothing', async () => {
+      const sendLink = vi.spyOn(app.get(EmailService), 'sendLink').mockResolvedValue();
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      const known = await requestLink();
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      const unknown = await requestLink();
+      expect(unknown.body).toEqual(known.body);
+      expect(sendLink).toHaveBeenCalledTimes(1);
+    });
+
+    it('rejects a bad link and a short password', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      await post('/auth/reset-password', { token: 'used', password: 'new-password' }).expect(400);
+      prisma.user.updateMany.mockClear();
+      await post('/auth/reset-password', { token: 'ok', password: '12345' }).expect(400);
+      await post('/auth/reset-password', { token: { not: null }, password: 'new-password' }).expect(400);
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+    });
+
+    it('ends sessions from before the reset', async () => {
+      prisma.user.findUnique.mockResolvedValue(await account());
+      const res = await post('/auth/login', { email: EMAIL, password: PASSWORD }).expect(200);
+      const cookie = res.headers['set-cookie'][0].split(';')[0];
+      const me = () => request(app.getHttpServer()).get('/auth/me').set('Cookie', cookie);
+      await me().expect(200);
+      prisma.user.findUnique.mockResolvedValue({ ...(await account()), sessionVersion: 1 });
+      await me().expect(401);
+    });
+  });
+
+  describe('attempt limits', () => {
+    afterEach(() => vi.unstubAllEnvs());
+
+    it.each([
+      ['/auth/login', { email: EMAIL, password: PASSWORD }, 10, 401],
+      ['/auth/forgot-password', { email: EMAIL }, 5, 200],
+      ['/auth/reset-password', { token: 't', password: PASSWORD }, 10, 400],
+    ])('stop repeated calls to %s', async (path, body, limit, status) => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      for (let i = 0; i < limit; i++) await post(path, body).expect(status);
+      const res = await post(path, body).expect(429);
+      expect(res.body.message).toMatch(/Too many attempts/);
+    });
+
+    it('count each visitor separately on Render, and ignore the header elsewhere', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      const from = (ip: string) => post('/auth/forgot-password', { email: EMAIL }).set('CF-Connecting-IP', ip);
+      vi.stubEnv('RENDER', 'true');
+      for (let i = 0; i < 5; i++) await from('1.1.1.1').expect(200);
+      await from('1.1.1.1').expect(429);
+      await from('2.2.2.2').expect(200);
+      vi.stubEnv('RENDER', '');
+      for (let i = 0; i < 5; i++) await from(`3.3.3.${i}`).expect(200);
+      await from('3.3.3.9').expect(429);
     });
   });
 });

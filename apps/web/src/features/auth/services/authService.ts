@@ -38,6 +38,15 @@ export const authService = {
     }
   },
 
+  // These two throw on failure, for use with React Query
+  async forgotPassword(email: string) {
+    await apiClient.post('/auth/forgot-password', { email });
+  },
+
+  async resetPassword(token: string, password: string) {
+    await apiClient.post('/auth/reset-password', { token, password });
+  },
+
   async getCurrentSession() {
     try {
       const { data } = await apiClient.get('/auth/me');

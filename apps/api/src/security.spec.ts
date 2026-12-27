@@ -269,7 +269,7 @@ describe('API access control', () => {
 
   describe('active organization', () => {
     beforeEach(() => prisma.user.findUnique.mockResolvedValue({
-      id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE',
+      id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0,
       memberships: [
         { organizationId: ORG, role: 'OWNER', organization: { name: 'A', logoPath: null } },
         { organizationId: OTHER_ORG, role: 'VIEWER', organization: { name: 'B', logoPath: null } },
