@@ -8,14 +8,14 @@ import { Button } from "@/components/ui/button"
 import { AppForm } from "@/components/form/AppForm"
 import { AppInput } from "@/components/form/inputs/AppInput"
 import { AppSelect } from "@/components/form/inputs/AppSelect"
-import { TicketPriority, TicketStatus } from "../enums"
+import { TICKET_PRIORITIES, TICKET_STATUSES } from "../enums"
 import { toTitleCase } from "@/lib/utils"
 
 export const ticketSchema = z.object({
     title: z.string().min(3, "Title must be at least 3 characters"),
     description: z.string(),
-    status: z.enum(["OPEN", "IN_PROGRESS", "DONE"] as const),
-    priority: z.enum(["LOW", "MEDIUM", "HIGH"] as const),
+    status: z.enum(TICKET_STATUSES),
+    priority: z.enum(TICKET_PRIORITIES),
 })
 
 export type TicketFormValues = z.infer<typeof ticketSchema>
@@ -80,7 +80,7 @@ export function TicketForm({
                         <AppSelect
                             name="status"
                             label="Status"
-                            options={Object.values(TicketStatus).map((status) => ({
+                            options={TICKET_STATUSES.map((status) => ({
                                 value: status,
                                 label: toTitleCase(status),
                             }))}
@@ -92,7 +92,7 @@ export function TicketForm({
                         <AppSelect
                             name="priority"
                             label="Priority Level"
-                            options={Object.values(TicketPriority).map((priority) => ({
+                            options={TICKET_PRIORITIES.map((priority) => ({
                                 value: priority,
                                 label: toTitleCase(priority),
                             }))}

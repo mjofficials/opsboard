@@ -1,5 +1,7 @@
-export type TicketStatus = 'OPEN' | 'IN_PROGRESS' | 'DONE';
-export type TicketPriority = 'LOW' | 'MEDIUM' | 'HIGH';
+import { TICKET_PRIORITIES, TICKET_STATUSES } from './enums';
+
+export type TicketStatus = (typeof TICKET_STATUSES)[number];
+export type TicketPriority = (typeof TICKET_PRIORITIES)[number];
 
 export interface Ticket {
   id: string;

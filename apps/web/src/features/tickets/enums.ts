@@ -1,11 +1,4 @@
-export enum TicketStatus {
-    OPEN = "OPEN",
-    IN_PROGRESS = "IN_PROGRESS",
-    DONE = "DONE",
-}
+// Must match the TicketStatus and TicketPriority enums in apps/api/prisma/schema.prisma
+export const TICKET_STATUSES = ["OPEN", "IN_PROGRESS", "REVIEW", "RESOLVED", "CLOSED"] as const;
 
-export enum TicketPriority {
-    LOW = "LOW",
-    MEDIUM = "MEDIUM",
-    HIGH = "HIGH",
-}
+export const TICKET_PRIORITIES = ["LOW", "MEDIUM", "HIGH", "URGENT"] as const;

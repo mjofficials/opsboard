@@ -16,6 +16,7 @@ const priorityColorMap: Record<TicketPriority, string> = {
   LOW: "bg-green-100 text-green-800 border-green-200",
   MEDIUM: "bg-blue-100 text-blue-800 border-blue-200",
   HIGH: "bg-purple-100 text-purple-800 border-purple-200",
+  URGENT: "bg-red-100 text-red-800 border-red-200",
 }
 
 interface SheetState {
