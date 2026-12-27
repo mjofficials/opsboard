@@ -9,6 +9,7 @@ import { AppForm } from "@/components/form/AppForm"
 import { AppInput } from "@/components/form/inputs/AppInput"
 import { AppSelect } from "@/components/form/inputs/AppSelect"
 import { TICKET_PRIORITIES, TICKET_STATUSES } from "../enums"
+import { Assignee, UNASSIGNED, useAssigneeOptions } from "@/features/users/hooks/useAssigneeOptions"
 import { toTitleCase } from "@/lib/utils"
 
 export const ticketSchema = z.object({
@@ -16,12 +17,14 @@ export const ticketSchema = z.object({
     description: z.string(),
     status: z.enum(TICKET_STATUSES),
     priority: z.enum(TICKET_PRIORITIES),
+    assigneeId: z.string(),
 })
 
 export type TicketFormValues = z.infer<typeof ticketSchema>
 
 interface TicketFormProps {
     initialData?: TicketFormValues
+    currentAssignee?: Assignee | null
     onSubmit: (data: TicketFormValues) => Promise<void>
     onCancel?: () => void
     title?: string
@@ -32,6 +35,7 @@ interface TicketFormProps {
 
 export function TicketForm({
     initialData,
+    currentAssignee,
     onSubmit,
     onCancel,
     title = "Ticket Details",
@@ -40,6 +44,7 @@ export function TicketForm({
     isReadOnly = false
 }: TicketFormProps) {
     const router = useRouter();
+    const assigneeOptions = useAssigneeOptions(currentAssignee);
 
     const handleCancel = () => {
         if (onCancel) {
@@ -63,7 +68,8 @@ export function TicketForm({
                     title: "",
                     description: "",
                     status: "OPEN",
-                    priority: "MEDIUM"
+                    priority: "MEDIUM",
+                    assigneeId: UNASSIGNED,
                 }}
             >
                 <CardContent className="space-y-4">
@@ -99,6 +105,14 @@ export function TicketForm({
                             placeholder="Select Priority"
                             disabled={isReadOnly}
                             required
+                        />
+
+                        <AppSelect
+                            name="assigneeId"
+                            label="Assignee"
+                            options={assigneeOptions}
+                            placeholder="Select Assignee"
+                            disabled={isReadOnly}
                         />
 
                         <AppInput

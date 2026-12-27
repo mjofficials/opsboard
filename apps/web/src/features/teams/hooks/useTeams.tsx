@@ -43,7 +43,11 @@ export const useTeams = (filters?: TeamFilters) => {
 
     const deleteMutation = useMutation({
         mutationFn: (id: string) => teamService.deleteTeamMember(id),
-        onSuccess: invalidateTeams,
+        onSuccess: () => {
+            invalidateTeams();
+            // They also leave the user list, and their work becomes unassigned
+            ['users', 'tickets', 'projects'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
+        },
     });
 
     // Wrapping mutations to maintain the same API return format `{ error }`

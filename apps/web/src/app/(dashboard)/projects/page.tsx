@@ -50,6 +50,11 @@ export default function ProjectsPage() {
       ),
     },
     {
+      id: "assignee",
+      header: "Assignee",
+      accessorFn: (project) => project.assignee?.name ?? "Unassigned",
+    },
+    {
       accessorKey: "description",
       header: "Description",
     },

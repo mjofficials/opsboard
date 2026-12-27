@@ -4,6 +4,7 @@ import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamFilterDto } from './dto/team-filter.dto.js';
+import { removeMembership } from '../users/membership.js';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
 
@@ -175,10 +176,8 @@ export class TeamsService {
       throw new ForbiddenException('You cannot remove yourself from the organization');
     }
 
-    return this.prisma.organizationMember.delete({
-      where: { id },
-      omit: { inviteToken: true },
-    });
+    await removeMembership(this.prisma, member);
+    return member;
   }
 
   private async assertNotMember(userId: string, organizationId: string) {

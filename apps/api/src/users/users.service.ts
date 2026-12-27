@@ -1,6 +1,7 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
+import { removeMembership } from './membership.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
 
 const USER_SELECT = {
@@ -83,7 +84,7 @@ export class UsersService {
       throw new ForbiddenException('You cannot remove yourself from the organization');
     }
 
-    await this.prisma.organizationMember.delete({ where: { id: member.id } });
+    await removeMembership(this.prisma, { id: member.id, userId: id, organizationId: actor.organizationId! });
     return { id };
   }
 

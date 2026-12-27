@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { useAuth } from "@/features/auth/hooks/useAuth"
+import { toAssigneeId, UNASSIGNED } from "@/features/users/hooks/useAssigneeOptions"
 import { useTicket, useTickets } from "../hooks/useTickets"
 import { TicketForm, TicketFormValues } from "./TicketForm"
 import { Badge } from "@/components/ui/badge"
@@ -98,6 +99,7 @@ export function TicketSheet({
                 status: ticket.status,
                 priority: ticket.priority,
                 description: ticket.description,
+                assigneeId: ticket.assigneeId ?? UNASSIGNED,
             }
             : undefined
 
@@ -123,6 +125,7 @@ export function TicketSheet({
             priority: data.priority,
             projectId: params.projectId as string,
             description: data.description,
+            assigneeId: toAssigneeId(data.assigneeId),
         })
         setIsPending(false)
 
@@ -144,6 +147,7 @@ export function TicketSheet({
             priority: data.priority,
             projectId: params.projectId as string,
             description: data.description,
+            assigneeId: toAssigneeId(data.assigneeId),
         })
         setIsPending(false)
 
@@ -193,6 +197,7 @@ export function TicketSheet({
                         <TicketForm
                             key={`${mode}-${ticketId}`}
                             initialData={initialData}
+                            currentAssignee={isCreate ? undefined : ticket?.assignee}
                             onSubmit={handleSubmit}
                             onCancel={() => onOpenChange(false)}
                             title=""

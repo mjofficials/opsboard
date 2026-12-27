@@ -1,3 +1,4 @@
+import type { Assignee } from '../users/hooks/useAssigneeOptions';
 import { TICKET_PRIORITIES, TICKET_STATUSES } from './enums';
 
 export type TicketStatus = (typeof TICKET_STATUSES)[number];
@@ -10,7 +11,8 @@ export interface Ticket {
   status: TicketStatus;
   priority: TicketPriority;
   projectId: string;
-  assigneeId?: string;
+  assigneeId?: string | null;
+  assignee?: Assignee | null;
   createdAt: string;
   updatedAt: string;
 }

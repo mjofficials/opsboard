@@ -31,6 +31,8 @@ export const useUsers = () => {
         onSuccess: (data, variables) => {
             queryClient.invalidateQueries({ queryKey: ['users'] });
             queryClient.removeQueries({ queryKey: ['users', variables] });
+            // They also leave the team list, and their work becomes unassigned
+            ['teams', 'tickets', 'projects'].forEach((key) => queryClient.invalidateQueries({ queryKey: [key] }));
         },
     });
 

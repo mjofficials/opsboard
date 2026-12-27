@@ -15,6 +15,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { useProject, useProjects } from "@/features/projects/hooks/useProjects"
 import { ProjectStatus } from "@/features/projects/types"
+import { toAssigneeId, UNASSIGNED } from "@/features/users/hooks/useAssigneeOptions"
 import { ProjectForm, ProjectFormValues } from "./ProjectForm"
 
 export type ProjectSheetMode = "create" | "view" | "edit"
@@ -92,6 +93,7 @@ export function ProjectSheet({
         title: project.name,
         description: project.description ?? "",
         status: project.status as ProjectStatus,
+        assigneeId: project.assigneeId ?? UNASSIGNED,
       }
       : undefined
 
@@ -114,6 +116,7 @@ export function ProjectSheet({
       name: data.title,
       description: data.description,
       status: data.status,
+      assigneeId: toAssigneeId(data.assigneeId),
       organizationId: user.organizationId,
     })
     setIsPending(false)
@@ -134,6 +137,7 @@ export function ProjectSheet({
       name: data.title,
       description: data.description,
       status: data.status as ProjectStatus,
+      assigneeId: toAssigneeId(data.assigneeId),
     })
     setIsPending(false)
 
@@ -184,6 +188,7 @@ export function ProjectSheet({
             <ProjectForm
               key={`${mode}-${projectId}`}
               initialData={initialData}
+              currentAssignee={isCreate ? undefined : project?.assignee}
               onSubmit={handleSubmit}
               onCancel={() => onOpenChange(false)}
               title=""

@@ -4,6 +4,7 @@ import { useState, useEffect } from "react"
 import { useTicket, useTickets } from "@/features/tickets/hooks/useTickets"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { TicketForm, TicketFormValues } from "@/features/tickets/components/TicketForm"
+import { toAssigneeId, UNASSIGNED } from "@/features/users/hooks/useAssigneeOptions"
 import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Edit2, Trash2, X } from "lucide-react"
@@ -53,10 +54,11 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
     status: ticket.status,
     priority: ticket.priority,
     description: ticket.description,
+    assigneeId: ticket.assigneeId ?? UNASSIGNED,
   }
 
   const handleEdit = async (data: TicketFormValues) => {
-    const { error } = await editTicket(ticketId, data)
+    const { error } = await editTicket(ticketId, { ...data, assigneeId: toAssigneeId(data.assigneeId) })
     if (!error) {
       toast.success("Ticket updated successfully")
       setIsEditing(false)
@@ -109,6 +111,7 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
           <TicketForm
             key={`${ticketId}-${isEditing}`}
             initialData={initialData}
+            currentAssignee={ticket.assignee}
             onSubmit={handleEdit}
             onCancel={() => setIsEditing(false)}
             title=""

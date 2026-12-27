@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { assertAssigneeInOrganization } from '../users/membership.js';
 import { PUBLIC_USER_SELECT } from '../users/user-select.js';
 
 const USER_RELATIONS = {
@@ -14,7 +15,7 @@ export class TicketsService {
   async create(createTicketDto: any, userId: string, projectId: string, organizationId: string) {
     await this.assertProjectInOrganization(projectId, organizationId);
     if (createTicketDto.assigneeId) {
-      await this.assertAssigneeInOrganization(createTicketDto.assigneeId, organizationId);
+      await assertAssigneeInOrganization(this.prisma, createTicketDto.assigneeId, organizationId);
     }
 
     return this.prisma.ticket.create({
@@ -53,17 +54,20 @@ export class TicketsService {
   }
 
   async update(id: string, updateTicketDto: any, organizationId: string) {
-    await this.findOne(id, organizationId);
+    const ticket = await this.findOne(id, organizationId);
 
     // Copy known fields only: the body is not validated, and passing it straight to
     // Prisma would allow nested writes to related records such as users.
     const { title, description, status, priority, projectId, assigneeId } = updateTicketDto;
     if (projectId !== undefined) await this.assertProjectInOrganization(projectId, organizationId);
-    if (assigneeId) await this.assertAssigneeInOrganization(assigneeId, organizationId);
+    if (assigneeId && assigneeId !== ticket.assigneeId) {
+      await assertAssigneeInOrganization(this.prisma, assigneeId, organizationId);
+    }
 
     return this.prisma.ticket.update({
       where: { id },
       data: { title, description, status, priority, projectId, assigneeId },
+      include: USER_RELATIONS,
     });
   }
 
@@ -86,11 +90,5 @@ export class TicketsService {
     const project = typeof projectId === 'string'
       && await this.prisma.project.findFirst({ where: { id: projectId, organizationId } });
     if (!project) throw new NotFoundException('Project not found or access denied');
-  }
-
-  private async assertAssigneeInOrganization(userId: unknown, organizationId: string) {
-    const member = typeof userId === 'string'
-      && await this.prisma.organizationMember.findFirst({ where: { userId, organizationId } });
-    if (!member) throw new NotFoundException('Assignee not found in this organization');
   }
 }

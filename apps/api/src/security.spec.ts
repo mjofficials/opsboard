@@ -22,7 +22,7 @@ const TICKET = '33333333-3333-4333-8333-333333333333';
 
 const model = () => ({
   findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
-  create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
+  create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
 });
 
 describe('API access control', () => {
@@ -129,6 +129,9 @@ describe('API access control', () => {
       await call('delete', '/users/u1').expect(200);
       expect(prisma.organizationMember.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
       expect(prisma.user.delete).not.toHaveBeenCalled();
+      const data = { assigneeId: null };
+      expect(prisma.ticket.updateMany).toHaveBeenCalledWith({ where: { assigneeId: 'u1', project: { organizationId: ORG } }, data });
+      expect(prisma.project.updateMany).toHaveBeenCalledWith({ where: { assigneeId: 'u1', organizationId: ORG }, data });
     });
   });
 
@@ -180,6 +183,26 @@ describe('API access control', () => {
     signInAs('ADMIN'); prisma.project.findFirst.mockResolvedValue({ id: 'p' });
     await call('patch', '/projects/p', { name: 'n', organizationId: OTHER_ORG }).expect(200);
     expect(prisma.project.update.mock.calls[0][0].data.organizationId).toBe(ORG);
+  });
+
+  it('only assigns projects within the organization', async () => {
+    signInAs('ADMIN'); prisma.project.findFirst.mockResolvedValue({ id: 'p', assigneeId: null });
+    const body = { name: 'n', organizationId: ORG, assigneeId: TICKET };
+    await call('post', '/projects', body).expect(404);
+    await call('patch', '/projects/p', { assigneeId: TICKET }).expect(404);
+    prisma.organizationMember.findFirst.mockResolvedValue({ id: 'm1' });
+    await call('post', '/projects', body).expect(201);
+    await call('patch', '/projects/p', { assigneeId: TICKET }).expect(200);
+    await call('patch', '/projects/p', { assigneeId: null }).expect(200);
+    expect(prisma.project.update.mock.lastCall?.[0].data.assigneeId).toBeNull();
+  });
+
+  it('does not touch assignments when an unanswered invite is deleted', async () => {
+    signInAs('ADMIN');
+    prisma.organizationMember.findFirst.mockResolvedValue({ id: 'i', role: 'MEMBER', userId: null, organizationId: ORG });
+    await call('delete', '/teams/i').expect(200);
+    expect(prisma.organizationMember.delete).toHaveBeenCalled();
+    expect(prisma.ticket.updateMany).not.toHaveBeenCalled();
   });
 
   describe('comments', () => {

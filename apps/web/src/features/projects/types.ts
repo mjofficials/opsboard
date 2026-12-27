@@ -1,3 +1,5 @@
+import type { Assignee } from '../users/hooks/useAssigneeOptions';
+
 export type ProjectStatus = 'ACTIVE' | 'COMPLETED' | 'ARCHIVED';
 
 export interface Project {
@@ -7,7 +9,8 @@ export interface Project {
     status?: ProjectStatus;
     created_by?: string; // User ID
     organizationId: string; // Organization ID
-    assignee_id?: string; // User ID
+    assigneeId?: string | null; // User ID
+    assignee?: Assignee | null;
     created_at: string;
     updated_at: string;
 }

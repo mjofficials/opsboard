@@ -109,6 +109,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
                       </div>
                       <div className="flex justify-between items-center text-xs text-muted-foreground">
                         <span className="capitalize">{toTitleCase(ticket.status)}</span>
+                        <span className="truncate px-2">{ticket.assignee?.name ?? "Unassigned"}</span>
                         <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
                       </div>
                     </button>
