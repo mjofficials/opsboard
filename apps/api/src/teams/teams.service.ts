@@ -55,7 +55,7 @@ export class TeamsService {
       ? await this.prisma.organizationMember.update({ where: { id: existing.id }, data: { ...invite, userId: null }, omit })
       : await this.prisma.organizationMember.create({ data: { ...invite, organizationId }, omit });
 
-    const appUrl = this.configService.get<string>('NEXT_PUBLIC_APP_URL') || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
+    const appUrl = this.configService.get<string>('FRONTEND_URL') || 'http://localhost:3000';
     const inviteUrl = `${appUrl}/invite?token=${inviteToken}`;
     
     const resendKey = this.configService.get<string>('RESEND_API_KEY') || process.env.RESEND_API_KEY;

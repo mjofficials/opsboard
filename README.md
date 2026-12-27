@@ -1,77 +1,95 @@
 # Opsboard
 
-> A comprehensive web application for managing operations tasks, teams, and projects efficiently.
+A web app for managing projects, tickets and teams. People can belong to several
+organizations, and each organization only sees its own data.
 
-Opsboard is a modern, full-stack application built to streamline operational workflows. It provides a robust platform for tracking tickets, managing team collaborations, organizing projects, and monitoring dashboard analytics—all within a secure, role-based environment.
+## Features
 
-## 🚀 Tech Stack
+- Projects and tickets with status, priority, assignee and comments
+- Dashboard with ticket counts, charts, your own tickets and recent changes
+- Several organizations per person, with a switcher in the sidebar
+- Email invites, and the roles Owner, Admin, Member and Viewer
 
-- **Framework:** [Next.js 16](https://nextjs.org/) (App Router)
-- **UI Library:** [React 19](https://react.dev/)
-- **Styling:** [Tailwind CSS v4](https://tailwindcss.com/) & [Shadcn UI](https://ui.shadcn.com/)
-- **Language:** [TypeScript](https://www.typescriptlang.org/)
-- **Backend/Database:** [Supabase](https://supabase.com/)
-- **State Management:** [Redux Toolkit](https://redux-toolkit.js.org/) & [React Query](https://tanstack.com/query/v5)
-- **Forms & Validation:** [React Hook Form](https://react-hook-form.com/) & [Zod](https://zod.dev/)
+## Tech stack
 
-## ✨ Key Features
+| Part | Built with |
+| --- | --- |
+| Web (`apps/web`) | Next.js 16, React 19, Tailwind CSS v4, shadcn/ui, React Query, Zustand, React Hook Form, Zod |
+| API (`apps/api`) | NestJS 12, Prisma 7, PostgreSQL, JWT login in an HTTP-only cookie |
+| Services | Supabase Storage (organization logos), Resend (invite emails) |
 
-1. **Ticket Management:** Create, track, and manage operational tasks and tickets with a detailed commenting system.
-2. **Project & Team Organization:** Structure your workflow by grouping tasks into projects and assigning them to specific teams.
-3. **Role-Based Authentication:** Secure user access and role management powered by Supabase Auth.
-4. **Dashboard Analytics:** Comprehensive metrics and visual overviews to keep track of operational health.
+## Run it locally
 
-## 📦 Getting Started
+You need Node 24 (`nvm use` reads the version from `.nvmrc`) and a PostgreSQL database.
 
-### Prerequisites
+1. Install the dependencies:
 
-- Node.js (v20 or higher recommended)
-- npm or yarn
-
-### Installation
-
-1. **Clone the repository**
-   ```bash
-   git clone https://github.com/your-username/opsboard.git
-   cd opsboard
-   ```
-
-2. **Install dependencies**
    ```bash
    npm install
    ```
 
-3. **Configure Environment Variables**
-   Create a `.env.local` file in the root directory and add the following required placeholders (replace with your actual Supabase credentials):
+2. Create `apps/api/.env`:
+
    ```env
-   NEXT_PUBLIC_SUPABASE_URL=your_supabase_project_url
-   NEXT_PUBLIC_SUPABASE_ANON_KEY=your_supabase_anon_key
+   DATABASE_URL=postgresql://user:password@localhost:5432/opsboard
+   JWT_SECRET=any-long-random-text
+   SUPABASE_URL=https://your-project.supabase.co
+   SUPABASE_KEY=your-supabase-key
+   # Optional. Without it, invite links are printed in the API log instead of emailed.
+   RESEND_API_KEY=
+   # Optional. Address of the web app, http://localhost:3000 by default.
+   FRONTEND_URL=
    ```
 
-4. **Start the development server**
+3. Create `apps/web/.env.local`:
+
+   ```env
+   NEXT_PUBLIC_API_URL=http://localhost:4000/api/v1
+   ```
+
+4. Generate the Prisma client and create the tables:
+
+   ```bash
+   cd apps/api
+   npx prisma generate
+   npm run migrate:deploy
+   cd ../..
+   ```
+
+5. Start both apps:
+
    ```bash
    npm run dev
    ```
-   Open [http://localhost:3000](http://localhost:3000) in your browser to view the application.
 
-## 🗂️ Project Structure
+The web app is at http://localhost:3000 and the API docs are at http://localhost:4000/swagger.
 
-```text
-opsboard/
-├── public/               # Static assets
-├── src/
-│   ├── app/              # Next.js App Router pages and layouts
-│   │   ├── (auth)/       # Authentication routes
-│   │   └── (dashboard)/  # Main dashboard routes
-│   ├── components/       # Reusable UI components (Shadcn UI)
-│   ├── features/         # Feature-based modules (auth, tickets, teams, etc.)
-│   ├── hooks/            # Custom React hooks
-│   ├── lib/              # Utility functions and Supabase client
-│   ├── store/            # Redux store configuration
-│   ├── styles/           # Global styles
-│   └── types/            # TypeScript type definitions
-├── .env.local            # Environment variables (not committed)
-├── components.json       # Shadcn UI configuration
-├── next.config.ts        # Next.js configuration
-└── package.json          # Project dependencies and scripts
+## Changing the database
+
+Edit `apps/api/prisma/schema.prisma`, then create a migration and commit it:
+
+```bash
+cd apps/api
+npx prisma migrate dev --name what_changed
 ```
+
+Don't use `prisma db push`: it changes the tables without recording a migration.
+
+## Checks
+
+GitHub runs these on every push to `main` and on pull requests (`.github/workflows/ci.yml`).
+To run the main ones yourself:
+
+```bash
+npm run lint
+npm test -w api
+npm run build
+```
+
+The API tests use a fake database, so they never touch your data.
+
+## Deployment
+
+The API runs on Render. `render.yaml` lists its commands and environment variables.
+Each deploy also applies any new database migrations. The web app needs
+`NEXT_PUBLIC_API_URL` set to the public address of the API, ending in `/api/v1`.

@@ -11,17 +11,17 @@ The project is structured as a monorepo using npm workspaces, containing two pri
 **Frontend (`@opsboard/web`)**:
 - **Framework**: Next.js 16 (App Router)
 - **UI/Styling**: React 19, Tailwind CSS v4, Shadcn UI
-- **State Management**: Redux Toolkit (Global state), React Query (Server state/API data)
+- **State Management**: Zustand (Global state), React Query (Server state/API data)
 - **Forms & Validation**: React Hook Form & Zod
 
 **Backend (`api`)**:
 - **Framework**: NestJS 12
 - **Database ORM**: Prisma
 - **Database**: PostgreSQL
-- **Authentication**: JWT, Passport, bcrypt (with Supabase SDK available)
+- **Authentication**: JWT, Passport, bcrypt (Supabase is only used for file storage)
 
 ### 2.2 System Architecture Flow
-1. **Client Layer (Web)**: The Next.js application serves the user interface. It utilizes React Query to manage API requests, caching, and data synchronization, and Redux Toolkit for complex global state.
+1. **Client Layer (Web)**: The Next.js application serves the user interface. It utilizes React Query to manage API requests, caching, and data synchronization, and Zustand for the signed-in user and active organization.
 2. **API Layer (Backend)**: The NestJS application receives RESTful requests. It uses controllers to route requests to appropriate services.
 3. **Data Access Layer**: NestJS services utilize Prisma Client to interact with the PostgreSQL database.
 4. **Authentication Flow**: Users authenticate via the NestJS API. The backend issues a JWT, which the Next.js frontend includes in subsequent request headers.
@@ -63,7 +63,7 @@ opsboard/
 │           ├── app/       # Next.js App Router (pages: auth, dashboard)
 │           ├── components/# Reusable Shadcn UI components
 │           ├── features/  # Domain-driven modules (auth, dashboard, projects, tickets, teams, users)
-│           ├── store/     # Redux configuration
+│           ├── store/     # Zustand auth store
 │           └── lib/       # Utility functions & axios configuration
 ├── docs/                  # Project documentation
 ├── package.json           # Root monorepo configuration (concurrently scripts)

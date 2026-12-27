@@ -1,15 +1,40 @@
+# Settings for the API on Render. Render only reads this file if the service is linked to a
+# Blueprint; otherwise, copy these values into the service's settings in the dashboard.
 services:
   - type: web
-    name: opsboard-api
-    env: node
-    buildCommand: npm install && npm run build -w api
+    name: opsboard
+    runtime: node
+    plan: free
+    # The Node version comes from .nvmrc
+    # Migrations run here because Render's pre-deploy command needs a paid plan. If one
+    # fails, the deploy stops and the previous version stays live.
+    buildCommand: npm ci && npm run build -w api && npm run migrate:deploy -w api
     startCommand: npm run start:prod -w api
+    healthCheckPath: /api/v1
+    # Deploy only after the GitHub checks in .github/workflows/ci.yml pass
+    autoDeployTrigger: checksPass
+    buildFilter:
+      paths:
+        - apps/api/**
+        - package.json
+        - package-lock.json
+        - .nvmrc
     envVars:
       - key: PORT
         value: 4000
+      # Set the values of these in the Render dashboard
       - key: DATABASE_URL
         sync: false
+      - key: JWT_SECRET
+        sync: false
+      # Address of the web app, without a trailing slash. Used for CORS and invite links
       - key: FRONTEND_URL
         sync: false
-      - key: JWT_SECRET
+      # File storage for organization logos
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_KEY
+        sync: false
+      # Without this key, invite emails are not sent
+      - key: RESEND_API_KEY
         sync: false
