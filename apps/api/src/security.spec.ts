@@ -22,7 +22,7 @@ const TICKET = '33333333-3333-4333-8333-333333333333';
 
 const model = () => ({
   findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
-  create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
+  groupBy: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
 });
 
 describe('API access control', () => {
@@ -68,7 +68,7 @@ describe('API access control', () => {
       expect(prisma.user.findMany).not.toHaveBeenCalled();
     });
 
-    it.each(['/projects', '/projects/x', '/tickets', '/tickets/x', '/tickets/x/comments', '/ticket-comments/x'])(
+    it.each(['/projects', '/projects/x', '/tickets', '/tickets/x', '/tickets/x/comments', '/ticket-comments/x', '/dashboard'])(
       'cannot read %s', async path => { await call('get', path).expect(403); });
   });
 
@@ -203,6 +203,24 @@ describe('API access control', () => {
     await call('delete', '/teams/i').expect(200);
     expect(prisma.organizationMember.delete).toHaveBeenCalled();
     expect(prisma.ticket.updateMany).not.toHaveBeenCalled();
+  });
+
+  it('summarizes only the active organization on the dashboard', async () => {
+    signInAs('VIEWER');
+    const group = (status: string, priority: string, count: number) => ({ status, priority, _count: { _all: count } });
+    prisma.ticket.groupBy.mockResolvedValue([group('OPEN', 'URGENT', 2), group('REVIEW', 'LOW', 1), group('CLOSED', 'URGENT', 4)]);
+    const res = await call('get', '/dashboard').expect(200);
+    expect(res.body).toMatchObject({ openTickets: 3, urgentTickets: 2 });
+    expect(res.body.ticketsByStatus.map((row: { count: number }) => row.count)).toEqual([2, 0, 1, 0, 4]);
+    expect(res.body.openTicketsByPriority.map((row: { count: number }) => row.count)).toEqual([1, 0, 0, 2]);
+    for (const [args] of prisma.project.count.mock.calls) expect(args.where.organizationId).toBe(ORG);
+    const { groupBy, count, findMany } = prisma.ticket;
+    for (const [args] of [...groupBy.mock.calls, ...count.mock.calls, ...findMany.mock.calls]) {
+      expect(args.where.project).toEqual({ organizationId: ORG });
+    }
+    for (const [args] of findMany.mock.calls) {
+      expect(args.select.assignee).toEqual({ select: { id: true, name: true, email: true } });
+    }
   });
 
   describe('comments', () => {

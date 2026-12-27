@@ -5,19 +5,12 @@ import { useProject } from "@/features/projects/hooks/useProjects"
 import { TicketSheet, TicketSheetMode } from "@/features/tickets/components/TicketSheet"
 import { TicketWorkspaceDetail } from "@/features/tickets/components/TicketWorkspaceDetail"
 import { useTickets } from "@/features/tickets/hooks/useTickets"
-import { TicketPriority } from "@/features/tickets/types"
+import { TICKET_PRIORITY_CLASSES } from "@/features/tickets/enums"
 import { toTitleCase } from "@/lib/utils"
 import { ArrowLeft, Plus, Ticket as TicketIcon } from "lucide-react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { useRouter, useSearchParams } from "next/navigation"
 import { use, useState } from "react"
-
-const priorityColorMap: Record<TicketPriority, string> = {
-  LOW: "bg-green-100 text-green-800 border-green-200",
-  MEDIUM: "bg-blue-100 text-blue-800 border-blue-200",
-  HIGH: "bg-purple-100 text-purple-800 border-purple-200",
-  URGENT: "bg-red-100 text-red-800 border-red-200",
-}
 
 interface SheetState {
   open: boolean
@@ -103,7 +96,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
                     >
                       <div className="flex justify-between items-start gap-2 mb-2">
                         <span className="font-medium text-sm line-clamp-1">{ticket.title}</span>
-                        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded capitalize whitespace-nowrap ${priorityColorMap[ticket.priority as TicketPriority]}`}>
+                        <span className={`text-[10px] font-medium px-1.5 py-0.5 rounded capitalize whitespace-nowrap ${TICKET_PRIORITY_CLASSES[ticket.priority]}`}>
                           {toTitleCase(ticket.priority)}
                         </span>
                       </div>
