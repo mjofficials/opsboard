@@ -71,9 +71,9 @@ export default function UsersPage() {
   const handleDelete = async (id: string) => {
     const { error } = await removeUser(id)
     if (!error) {
-      toast.success("User deleted successfully")
+      toast.success("User removed from organization")
     } else {
-      toast.error("Failed to delete user")
+      toast.error("Failed to remove user")
     }
   }
 

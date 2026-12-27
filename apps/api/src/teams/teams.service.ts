@@ -1,10 +1,11 @@
-import { ConflictException, Injectable, NotFoundException } from '@nestjs/common';
+import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { randomBytes } from 'crypto';
 import { Resend } from 'resend';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamFilterDto } from './dto/team-filter.dto.js';
-import { Prisma } from '@prisma/client';
+import { CreateTeamDto } from './dto/create-team.dto.js';
+import type { AuthenticatedUser } from '../auth/authenticated-user.js';
 
 @Injectable()
 export class TeamsService {
@@ -18,8 +19,13 @@ export class TeamsService {
     this.resend = new Resend(resendKey || 'mock_key');
   }
 
-  async create(organizationId: string, createTeamDto: any) {
+  async create(actor: AuthenticatedUser, createTeamDto: CreateTeamDto) {
     const { email, role } = createTeamDto;
+    const organizationId = actor.organizationId!; // RolesGuard requires an active membership
+
+    if (role === 'OWNER' && actor.role !== 'OWNER') {
+      throw new ForbiddenException('Only an owner can invite another owner');
+    }
     
     const existing = await this.prisma.organizationMember.findUnique({
       where: {
@@ -43,7 +49,8 @@ export class TeamsService {
         organizationId,
         status: 'PENDING',
         inviteToken,
-      }
+      },
+      omit: { inviteToken: true }, // the token is only for the invited person
     });
 
     const appUrl = this.configService.get<string>('NEXT_PUBLIC_APP_URL') || process.env.NEXT_PUBLIC_APP_URL || 'http://localhost:3000';
@@ -77,27 +84,29 @@ export class TeamsService {
         organizationId,
         role,
         status,
-      }
+      },
+      omit: { inviteToken: true },
     });
   }
 
   async findOne(id: string, organizationId: string) {
     const member = await this.prisma.organizationMember.findFirst({
-      where: { id, organizationId }
+      where: { id, organizationId },
+      omit: { inviteToken: true },
     });
     if (!member) throw new NotFoundException();
     return member;
   }
 
   async accept(id: string, userId: string, email: string) {
-    const member = await this.prisma.organizationMember.findUnique({ where: { id } });
-    if (!member) throw new NotFoundException();
+    await this.findPendingInvite(id, email);
 
     return this.prisma.organizationMember.update({
       where: { id },
       data: {
         status: 'ACCEPTED',
         userId, // link the user
+        inviteToken: null,
       }
     });
   }
@@ -119,18 +128,38 @@ export class TeamsService {
     });
   }
 
-  async reject(id: string) {
+  async reject(id: string, email: string) {
+    await this.findPendingInvite(id, email);
+
     return this.prisma.organizationMember.update({
       where: { id },
       data: {
-        status: 'REJECTED'
+        status: 'REJECTED',
+        inviteToken: null,
       }
     });
   }
 
-  async remove(id: string) {
+  async remove(id: string, actor: AuthenticatedUser) {
+    const member = await this.findOne(id, actor.organizationId!);
+    if (member.role === 'OWNER' && actor.role !== 'OWNER') {
+      throw new ForbiddenException('Only an owner can remove another owner');
+    }
+    if (member.userId === actor.id) {
+      throw new ForbiddenException('You cannot remove yourself from the organization');
+    }
+
     return this.prisma.organizationMember.delete({
-      where: { id }
+      where: { id },
+      omit: { inviteToken: true },
     });
+  }
+
+  /** Invites can only be answered by the person they were sent to. */
+  private async findPendingInvite(id: string, email: string) {
+    const member = await this.prisma.organizationMember.findUnique({ where: { id } });
+    if (!member || member.email !== email) throw new NotFoundException('Invitation not found');
+    if (member.status !== 'PENDING') throw new ConflictException('This invitation has already been processed');
+    return member;
   }
 }

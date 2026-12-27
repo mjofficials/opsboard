@@ -40,7 +40,8 @@ export class OrganizationsController {
   @ApiOperation({ summary: 'Get an organization by id' })
   @ApiResponse({ status: 200, description: 'Return the organization.' })
   @ApiResponse({ status: 404, description: 'Organization not found.' })
-  findOne(@Param('id') id: string) {
+  findOne(@Param('id') id: string, @Req() req: any) {
+    this.organizationsService.assertAccess(req.user, id);
     return this.organizationsService.findOne(id);
   }
 
@@ -48,7 +49,8 @@ export class OrganizationsController {
   @ApiOperation({ summary: 'Update an organization' })
   @ApiResponse({ status: 200, description: 'The organization has been successfully updated.' })
   @ApiResponse({ status: 404, description: 'Organization not found.' })
-  update(@Param('id') id: string, @Body() updateOrganizationDto: UpdateOrganizationDto) {
+  update(@Param('id') id: string, @Body() updateOrganizationDto: UpdateOrganizationDto, @Req() req: any) {
+    this.organizationsService.assertAccess(req.user, id, ['ADMIN', 'OWNER']);
     return this.organizationsService.update(id, updateOrganizationDto);
   }
 
@@ -56,7 +58,8 @@ export class OrganizationsController {
   @ApiOperation({ summary: 'Delete an organization' })
   @ApiResponse({ status: 200, description: 'The organization has been successfully deleted.' })
   @ApiResponse({ status: 404, description: 'Organization not found.' })
-  remove(@Param('id') id: string) {
+  remove(@Param('id') id: string, @Req() req: any) {
+    this.organizationsService.assertAccess(req.user, id, ['ADMIN', 'OWNER']);
     return this.organizationsService.remove(id);
   }
 
@@ -76,7 +79,8 @@ export class OrganizationsController {
     },
   })
   @ApiResponse({ status: 201, description: 'Avatar uploaded successfully.', schema: { example: { url: 'https://...' } } })
-  uploadAvatar(@Param('id') id: string, @UploadedFile() file: Express.Multer.File) {
+  uploadAvatar(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @Req() req: any) {
+    this.organizationsService.assertAccess(req.user, id, ['ADMIN', 'OWNER']);
     return this.organizationsService.uploadAvatar(id, file);
   }
 }

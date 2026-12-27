@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
 import 'multer';
 import { CreateOrganizationDto } from './dto/create-organization.dto.js';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
@@ -6,6 +6,8 @@ import { PrismaService } from '../prisma/prisma.service.js';
 import { ConfigService } from '@nestjs/config';
 import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import WebSocket from 'ws';
+import type { Role } from '@prisma/client';
+import type { AuthenticatedUser } from '../auth/authenticated-user.js';
 
 
 @Injectable()
@@ -28,6 +30,18 @@ export class OrganizationsService {
           transport: WebSocket as any,
         },
       });
+    }
+  }
+
+  /**
+   * Checks the caller's role in the organization being addressed, which is not
+   * necessarily their active one (so RolesGuard cannot be used here).
+   */
+  assertAccess(user: AuthenticatedUser, organizationId: string, roles?: Role[]) {
+    const membership = user.organizations.find(m => m.organizationId === organizationId);
+    if (!membership) throw new NotFoundException('Organization not found');
+    if (roles && !roles.includes(membership.role)) {
+      throw new ForbiddenException('You do not have permission to manage this organization');
     }
   }
 

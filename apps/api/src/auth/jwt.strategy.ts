@@ -37,7 +37,8 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
         }
       }
     });
-    if (!user) {
+    // Also ends existing sessions once an account is suspended or deactivated
+    if (!user || user.status !== 'ACTIVE') {
       throw new UnauthorizedException();
     }
     

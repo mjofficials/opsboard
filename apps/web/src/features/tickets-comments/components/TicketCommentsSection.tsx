@@ -87,27 +87,29 @@ export function TicketCommentsSection({ ticketId }: TicketCommentsSectionProps) 
         )}
       </div>
 
-      {/* Input Area */}
-      <div className="p-4 border-t bg-muted/10">
-        <div className="relative">
-          <Textarea
-            value={newComment}
-            onChange={(e) => setNewComment(e.target.value)}
-            onKeyDown={handleKeyDown}
-            placeholder="Add a comment... (Ctrl+Enter to send)"
-            className="min-h-[80px] resize-none pr-12 bg-background"
-            disabled={isSubmitting}
-          />
-          <Button
-            size="icon"
-            className="absolute bottom-2 right-2 h-8 w-8"
-            onClick={handleSubmit}
-            disabled={!newComment.trim() || isSubmitting}
-          >
-            <Send className="h-4 w-4" />
-          </Button>
+      {/* Input Area (viewers are read-only) */}
+      {user?.role !== "VIEWER" && (
+        <div className="p-4 border-t bg-muted/10">
+          <div className="relative">
+            <Textarea
+              value={newComment}
+              onChange={(e) => setNewComment(e.target.value)}
+              onKeyDown={handleKeyDown}
+              placeholder="Add a comment... (Ctrl+Enter to send)"
+              className="min-h-[80px] resize-none pr-12 bg-background"
+              disabled={isSubmitting}
+            />
+            <Button
+              size="icon"
+              className="absolute bottom-2 right-2 h-8 w-8"
+              onClick={handleSubmit}
+              disabled={!newComment.trim() || isSubmitting}
+            >
+              <Send className="h-4 w-4" />
+            </Button>
+          </div>
         </div>
-      </div>
+      )}
     </div>
   )
 }

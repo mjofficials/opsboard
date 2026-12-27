@@ -41,7 +41,7 @@ export class ProjectsService {
     
     return this.prisma.project.update({
       where: { id },
-      data: updateProjectDto,
+      data: { ...updateProjectDto, organizationId }, // a project cannot change organization
     });
   }
 

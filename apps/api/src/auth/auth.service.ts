@@ -77,6 +77,10 @@ export class AuthService {
       throw new UnauthorizedException('Invalid credentials');
     }
 
+    if (user.status !== 'ACTIVE') {
+      throw new UnauthorizedException('This account is not active');
+    }
+
     const activeMembership = (user as any).memberships[0];
     const payload = { sub: user.id, email: user.email, tenantId: activeMembership?.organizationId };
     

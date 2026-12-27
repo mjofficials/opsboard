@@ -10,6 +10,9 @@ import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagg
 @ApiTags('Tickets')
 @ApiCookieAuth('access_token')
 @UseGuards(JwtAuthGuard, RolesGuard)
+// Default for every route: requires an active organization, since Prisma ignores
+// an undefined organizationId filter and would return every organization's data.
+@Roles('ADMIN', 'OWNER', 'MEMBER', 'VIEWER')
 @Controller('tickets')
 export class TicketsController {
   constructor(private readonly ticketsService: TicketsService) {}

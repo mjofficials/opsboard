@@ -1,0 +1,234 @@
+import { INestApplication, ValidationPipe } from '@nestjs/common';
+import { JwtService } from '@nestjs/jwt';
+import { Test } from '@nestjs/testing';
+import * as bcrypt from 'bcrypt';
+import cookieParser from 'cookie-parser';
+import request from 'supertest';
+import { PrismaService } from './prisma/prisma.service.js';
+
+// Set before AppModule is imported, and take priority over .env, so these tests
+// never touch the real database, storage or email service.
+Object.assign(process.env, {
+  DATABASE_URL: 'postgresql://unused',
+  JWT_SECRET: 'test-secret',
+  SUPABASE_URL: 'http://localhost:1',
+  SUPABASE_KEY: 'unused',
+  RESEND_API_KEY: '',
+});
+
+const ORG = '11111111-1111-4111-8111-111111111111';
+const OTHER_ORG = '22222222-2222-4222-8222-222222222222';
+const TICKET = '33333333-3333-4333-8333-333333333333';
+
+const model = () => ({
+  findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
+  create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
+});
+
+describe('API access control', () => {
+  let app: INestApplication;
+  let prisma: Record<'user' | 'organization' | 'organizationMember' | 'project' | 'ticket' | 'ticketComment', ReturnType<typeof model>>;
+  let cookie: string;
+
+  beforeEach(async () => {
+    prisma = {
+      user: model(), organization: model(), organizationMember: model(),
+      project: model(), ticket: model(), ticketComment: model(),
+    };
+    const { AppModule } = await import('./app.module.js');
+    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
+      .overrideProvider(PrismaService).useValue(prisma)
+      .compile();
+    app = moduleRef.createNestApplication();
+    app.use(cookieParser());
+    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
+    await app.init();
+    const token = new JwtService({ secret: 'test-secret' }).sign({ sub: 'me' });
+    cookie = `access_token=${token}`;
+  });
+
+  afterEach(() => app.close());
+
+  const signInAs = (role: string | null, status = 'ACTIVE') =>
+    prisma.user.findUnique.mockResolvedValue({
+      id: 'me', email: 'me@example.com', name: 'Me', status,
+      memberships: role ? [{ organizationId: ORG, role, organization: { name: 'Org', logoPath: null } }] : [],
+    });
+
+  const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) =>
+    request(app.getHttpServer())[method](path).set('Cookie', cookie).send(body);
+
+  describe('users without an organization', () => {
+    beforeEach(() => signInAs(null));
+
+    it('get an empty user list', async () => {
+      const res = await call('get', '/users').expect(200);
+      expect(res.body).toEqual([]);
+      expect(prisma.user.findMany).not.toHaveBeenCalled();
+    });
+
+    it.each(['/projects', '/projects/x', '/tickets', '/tickets/x', '/tickets/x/comments', '/ticket-comments/x'])(
+      'cannot read %s', async path => { await call('get', path).expect(403); });
+  });
+
+  describe('users', () => {
+    const target = (role = 'MEMBER') =>
+      prisma.organizationMember.findFirst.mockResolvedValue({ id: 'm1', role, user: { id: 'u1', status: 'ACTIVE' } });
+
+    it.each(['MEMBER', 'VIEWER'])('%s cannot edit or remove users', async role => {
+      signInAs(role);
+      await call('patch', '/users/u1', { name: 'x' }).expect(403);
+      await call('delete', '/users/u1').expect(403);
+      expect(prisma.user.update).not.toHaveBeenCalled();
+    });
+
+    it('hides users of other organizations', async () => {
+      signInAs('OWNER');
+      prisma.organizationMember.findFirst.mockResolvedValue(null);
+      await call('get', '/users/u1').expect(404);
+      await call('patch', '/users/u1', { name: 'x' }).expect(404);
+      await call('delete', '/users/u1').expect(404);
+      expect(prisma.organizationMember.findFirst.mock.calls[0][0].where).toEqual({ userId: 'u1', organizationId: ORG });
+    });
+
+    it('never writes a password', async () => {
+      signInAs('ADMIN'); target();
+      await call('patch', '/users/u1', { name: 'New', password: 'hunter22' }).expect(200);
+      expect(prisma.user.update.mock.calls[0][0].data).toEqual({ name: 'New' });
+    });
+
+    it('protects owners, and accounts shared with other organizations', async () => {
+      signInAs('ADMIN'); target('OWNER');
+      await call('patch', '/users/u1', { name: 'x' }).expect(403);
+      await call('delete', '/users/u1').expect(403);
+      target(); prisma.organizationMember.count.mockResolvedValue(1);
+      await call('patch', '/users/u1', { name: 'x' }).expect(403);
+    });
+
+    it('removes the membership, not the account', async () => {
+      signInAs('ADMIN'); target();
+      await call('delete', '/users/u1').expect(200);
+      expect(prisma.organizationMember.delete).toHaveBeenCalledWith({ where: { id: 'm1' } });
+      expect(prisma.user.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('organizations', () => {
+    it('hides organizations the caller does not belong to', async () => {
+      signInAs('OWNER');
+      await call('get', `/organizations/${OTHER_ORG}`).expect(404);
+      await call('patch', `/organizations/${OTHER_ORG}`, { name: 'x' }).expect(404);
+      await call('delete', `/organizations/${OTHER_ORG}`).expect(404);
+      await call('post', `/organizations/${OTHER_ORG}/avatar`).expect(404);
+      expect(prisma.organization.delete).not.toHaveBeenCalled();
+    });
+
+    it('lets members read but only admins and owners change', async () => {
+      prisma.organization.findUnique.mockResolvedValue({ id: ORG });
+      signInAs('MEMBER');
+      await call('get', `/organizations/${ORG}`).expect(200);
+      await call('patch', `/organizations/${ORG}`, { name: 'x' }).expect(403);
+      await call('delete', `/organizations/${ORG}`).expect(403);
+      signInAs('ADMIN');
+      await call('patch', `/organizations/${ORG}`, { name: 'x' }).expect(200);
+    });
+  });
+
+  describe('tickets', () => {
+    it('never loads full user records', async () => {
+      signInAs('MEMBER'); prisma.ticket.findFirst.mockResolvedValue({ id: TICKET });
+      await call('get', '/tickets').expect(200);
+      await call('get', '/tickets?projectId=p').expect(200);
+      await call('get', `/tickets/${TICKET}/comments`).expect(200);
+      const select = { id: true, name: true, email: true };
+      for (const [args] of [...prisma.ticket.findMany.mock.calls, ...prisma.ticket.findFirst.mock.calls]) {
+        expect(args.include).toMatchObject({ assignee: { select }, creator: { select } });
+      }
+      expect(prisma.ticketComment.findMany.mock.calls[0][0].include).toEqual({ user: { select } });
+    });
+
+    it('drops unknown fields and rejects projects and assignees from elsewhere', async () => {
+      signInAs('MEMBER'); prisma.ticket.findFirst.mockResolvedValue({ id: TICKET });
+      await call('patch', `/tickets/${TICKET}`, { title: 'T', creator: { update: { password: 'x' } } }).expect(200);
+      expect(prisma.ticket.update.mock.calls[0][0].data).toEqual({ title: 'T' });
+      await call('patch', `/tickets/${TICKET}`, { projectId: 'foreign' }).expect(404);
+      await call('patch', `/tickets/${TICKET}`, { assigneeId: 'foreign' }).expect(404);
+      expect(prisma.ticket.update).toHaveBeenCalledTimes(1);
+    });
+  });
+
+  it('keeps a project in its organization on update', async () => {
+    signInAs('ADMIN'); prisma.project.findFirst.mockResolvedValue({ id: 'p' });
+    await call('patch', '/projects/p', { name: 'n', organizationId: OTHER_ORG }).expect(200);
+    expect(prisma.project.update.mock.calls[0][0].data.organizationId).toBe(ORG);
+  });
+
+  describe('comments', () => {
+    it('viewers cannot post', async () => {
+      signInAs('VIEWER');
+      await call('post', '/ticket-comments', { ticketId: TICKET, comment: 'hi' }).expect(403);
+    });
+
+    it('cannot be posted to tickets in other organizations', async () => {
+      signInAs('MEMBER'); prisma.ticket.findFirst.mockResolvedValue(null);
+      await call('post', '/ticket-comments', { ticketId: TICKET, comment: 'hi' }).expect(404);
+      expect(prisma.ticketComment.create).not.toHaveBeenCalled();
+    });
+
+    it('can be edited by the author only, and deleted by the author or an admin', async () => {
+      prisma.ticketComment.findFirst.mockResolvedValue({ id: 'c', userId: 'someone-else' });
+      signInAs('MEMBER');
+      await call('patch', '/ticket-comments/c', { comment: 'x' }).expect(403);
+      await call('delete', '/ticket-comments/c').expect(403);
+      signInAs('ADMIN');
+      await call('patch', '/ticket-comments/c', { comment: 'x' }).expect(403);
+      await call('delete', '/ticket-comments/c').expect(200);
+      prisma.ticketComment.findFirst.mockResolvedValue({ id: 'c', userId: 'me' });
+      signInAs('MEMBER');
+      await call('patch', '/ticket-comments/c', { comment: 'x' }).expect(200);
+    });
+  });
+
+  describe('team invites', () => {
+    it('only owners can invite owners', async () => {
+      signInAs('ADMIN');
+      await call('post', '/teams', { email: 'a@example.com', role: 'OWNER' }).expect(403);
+      await call('post', '/teams', { email: 'a@example.com', role: 'NONSENSE' }).expect(400);
+      expect(prisma.organizationMember.create).not.toHaveBeenCalled();
+      await call('post', '/teams', { email: 'a@example.com', role: 'MEMBER' }).expect(201);
+    });
+
+    it('can only be answered by the invited person, once', async () => {
+      signInAs(null);
+      const invite = (email: string, status: string) =>
+        prisma.organizationMember.findUnique.mockResolvedValue({ id: 'i', email, status });
+      invite('other@example.com', 'PENDING');
+      await call('post', '/teams/i/accept').expect(404);
+      await call('post', '/teams/i/reject').expect(404);
+      invite('me@example.com', 'ACCEPTED');
+      await call('post', '/teams/i/accept').expect(409);
+      invite('me@example.com', 'PENDING');
+      await call('post', '/teams/i/accept').expect(201);
+    });
+
+    it('cannot remove members of other organizations', async () => {
+      signInAs('OWNER'); prisma.organizationMember.findFirst.mockResolvedValue(null);
+      await call('delete', '/teams/i').expect(404);
+      expect(prisma.organizationMember.delete).not.toHaveBeenCalled();
+    });
+  });
+
+  describe('inactive accounts', () => {
+    it.each(['SUSPENDED', 'INACTIVE'])('%s users cannot log in or use a session', async status => {
+      signInAs('OWNER', status);
+      await call('get', '/auth/me').expect(401);
+      const password = await bcrypt.hash('secret123', 4);
+      const login = { email: 'me@example.com', password: 'secret123' };
+      const account = { id: 'me', email: 'me@example.com', name: 'Me', password, memberships: [] };
+      prisma.user.findUnique.mockResolvedValue({ ...account, status });
+      await call('post', '/auth/login', login).expect(401);
+      prisma.user.findUnique.mockResolvedValue({ ...account, status: 'ACTIVE' });
+      await call('post', '/auth/login', login).expect(200);
+    });
+  });
+});

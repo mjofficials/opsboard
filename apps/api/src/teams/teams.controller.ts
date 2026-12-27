@@ -19,8 +19,8 @@ export class TeamsController {
   @Roles('ADMIN', 'OWNER')
   @ApiOperation({ summary: 'Invite a team member' })
   @ApiResponse({ status: 201, description: 'Invitation sent.' })
-  create(@Body() createTeamDto: any, @Req() req: any) {
-    return this.teamsService.create(req.user.organizationId, createTeamDto);
+  create(@Body() createTeamDto: CreateTeamDto, @Req() req: any) {
+    return this.teamsService.create(req.user, createTeamDto);
   }
 
   @Get()
@@ -56,15 +56,15 @@ export class TeamsController {
   @Post(':id/reject')
   @ApiOperation({ summary: 'Reject a team invitation' })
   @ApiResponse({ status: 200, description: 'Invitation rejected.' })
-  reject(@Param('id') id: string) {
-    return this.teamsService.reject(id);
+  reject(@Param('id') id: string, @Req() req: any) {
+    return this.teamsService.reject(id, req.user.email);
   }
 
   @Delete(':id')
   @Roles('ADMIN', 'OWNER')
   @ApiOperation({ summary: 'Remove a team member' })
   @ApiResponse({ status: 200, description: 'The team member has been removed.' })
-  remove(@Param('id') id: string) {
-    return this.teamsService.remove(id);
+  remove(@Param('id') id: string, @Req() req: any) {
+    return this.teamsService.remove(id, req.user);
   }
 }
