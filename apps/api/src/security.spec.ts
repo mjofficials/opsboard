@@ -27,11 +27,12 @@ const model = () => ({
 
 describe('API access control', () => {
   let app: INestApplication;
-  let prisma: Record<'user' | 'organization' | 'organizationMember' | 'project' | 'ticket' | 'ticketComment', ReturnType<typeof model>>;
+  let prisma: Record<'user' | 'organization' | 'organizationMember' | 'project' | 'ticket' | 'ticketComment', ReturnType<typeof model>> & { $transaction: unknown };
   let cookie: string;
 
   beforeEach(async () => {
     prisma = {
+      $transaction: vi.fn(ops => Promise.all(ops)),
       user: model(), organization: model(), organizationMember: model(),
       project: model(), ticket: model(), ticketComment: model(),
     };
@@ -103,6 +104,24 @@ describe('API access control', () => {
       await call('delete', '/users/u1').expect(403);
       target(); prisma.organizationMember.count.mockResolvedValue(1);
       await call('patch', '/users/u1', { name: 'x' }).expect(403);
+    });
+
+    it('changes the role on the membership', async () => {
+      signInAs('ADMIN'); target();
+      prisma.organizationMember.count.mockResolvedValue(1); // role is allowed even for shared accounts
+      const res = await call('patch', '/users/u1', { role: 'VIEWER', status: 'ACTIVE' }).expect(200);
+      expect(res.body.role).toBe('VIEWER');
+      expect(prisma.organizationMember.update).toHaveBeenCalledWith({ where: { id: 'm1' }, data: { role: 'VIEWER' } });
+      expect(prisma.user.update.mock.calls[0][0].data).toEqual({});
+    });
+
+    it('only lets owners promote to owner, and nobody change their own role', async () => {
+      signInAs('ADMIN'); target();
+      await call('patch', '/users/u1', { role: 'OWNER' }).expect(403);
+      await call('patch', '/users/me', { role: 'VIEWER' }).expect(403);
+      expect(prisma.organizationMember.update).not.toHaveBeenCalled();
+      signInAs('OWNER');
+      await call('patch', '/users/u1', { role: 'OWNER' }).expect(200);
     });
 
     it('removes the membership, not the account', async () => {

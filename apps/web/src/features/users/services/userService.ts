@@ -12,11 +12,6 @@ export const userService = {
     return data;
   },
 
-  async createUser(user: Omit<User, 'id' | 'created_at' | 'updated_at'>) {
-    const { data } = await apiClient.post<User>('/users', user);
-    return data;
-  },
-
   async updateUser(id: string, updates: Partial<User>) {
     const { data } = await apiClient.patch<User>(`/users/${id}`, updates);
     return data;

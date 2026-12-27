@@ -12,6 +12,7 @@ import {
     CardHeader,
     CardTitle,
 } from '@/components/ui/card';
+import { useAuthStore } from '@/store/useAuthStore';
 import { z } from 'zod';
 import { USER_ROLE_OPTIONS, USER_STATUS_OPTIONS } from '../enums';
 
@@ -19,7 +20,7 @@ export const userSchema = z.object({
   name: z.string().min(2, 'Name must be at least 2 characters'),
   email: z.string().email('Invalid email address'),
   role: z.string(),
-  status: z.enum(['ACTIVE', 'INACTIVE'] as const),
+  status: z.enum(['ACTIVE', 'INACTIVE', 'SUSPENDED'] as const),
 });
 
 export type UserFormValues = z.infer<typeof userSchema>;
@@ -44,6 +45,12 @@ export function UserForm({
   isReadOnly = false,
 }: UserFormProps) {
   const handleCancel = () => onCancel?.();
+
+  // Only an owner can make someone an owner
+  const isOwner = useAuthStore((state) => state.user?.role === 'OWNER');
+  const roleOptions = USER_ROLE_OPTIONS.filter(
+    ({ value }) => value !== 'OWNER' || isOwner || initialData?.role === 'OWNER'
+  );
 
   return (
     <Card className="border-0 shadow-sm dark:border-zinc-800 sm:border">
@@ -85,7 +92,7 @@ export function UserForm({
           <AppSelect
             name="role"
             label="Role"
-            options={USER_ROLE_OPTIONS}
+            options={roleOptions}
             placeholder="Select Role"
             disabled={isReadOnly}
             required

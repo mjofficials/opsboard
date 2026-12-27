@@ -3,7 +3,6 @@
 import { useState } from "react"
 import { AppTable } from "@/components/common/AppTable";
 import { Button } from "@/components/ui/button";
-import { useRouter } from "next/navigation";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import { ColumnDef } from "@tanstack/react-table"
 import { User } from "@/features/users/types";
@@ -17,10 +16,9 @@ interface SheetState {
   userId?: string
 }
 
-const CLOSED: SheetState = { open: false, mode: "create" }
+const CLOSED: SheetState = { open: false, mode: "view" }
 
 export default function UsersPage() {
-  const router = useRouter();
   const { user } = useAuth()
   const { users, isLoading, isError, error, removeUser } = useUsers()
 
@@ -56,10 +54,10 @@ export default function UsersPage() {
       ),
     },
     {
-      accessorKey: "created_at",
+      accessorKey: "createdAt",
       header: "Created Date",
       cell: ({ row }) => {
-        const dateString: string = row.getValue("created_at")
+        const dateString: string = row.getValue("createdAt")
         return dateString ? new Date(dateString).toLocaleDateString() : "Unknown"
       },
     }
@@ -73,7 +71,7 @@ export default function UsersPage() {
     if (!error) {
       toast.success("User removed from organization")
     } else {
-      toast.error("Failed to remove user")
+      toast.error("Failed to remove user", { description: error })
     }
   }
 
@@ -87,11 +85,6 @@ export default function UsersPage() {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <h1 className="text-3xl font-bold tracking-tight">Users</h1>
-        {isAdminOrOwner && (
-          <Button onClick={() => openSheet("create")}>
-            Create User
-          </Button>
-        )}
       </div>
 
       {isLoading ? (

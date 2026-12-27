@@ -16,7 +16,7 @@ import { useUsers, useUser } from "@/features/users/hooks/useUsers"
 import { UserStatus } from "@/features/users/types"
 import { UserForm, UserFormValues } from "./UserForm"
 
-export type UserSheetMode = "create" | "view" | "edit"
+export type UserSheetMode = "view" | "edit"
 
 export interface UserSheetProps {
   open: boolean
@@ -52,9 +52,6 @@ const HEADER: Record<
   UserSheetMode,
   { title: (name?: string) => string }
 > = {
-  create: {
-    title: () => "New User",
-  },
   view: {
     title: (name) => `View User: ${name}`,
   },
@@ -67,9 +64,9 @@ export function UserSheet({
   open,
   onOpenChange,
   userId,
-  mode = "create",
+  mode = "view",
 }: UserSheetProps) {
-  const { addUser, editUser } = useUsers()
+  const { editUser } = useUsers()
   const [isPending, setIsPending] = useState(false)
 
   const {
@@ -77,13 +74,12 @@ export function UserSheet({
     isLoading: userLoading,
   } = useUser(userId ?? "")
 
-  const isCreate = mode === "create"
   const isView = mode === "view"
 
   const header = HEADER[mode]
 
   const initialData: UserFormValues | undefined =
-    !isCreate && user
+    user
       ? {
         name: user.name,
         email: user.email,
@@ -92,31 +88,7 @@ export function UserSheet({
       }
       : undefined
 
-  const submitText = isPending
-    ? isCreate
-      ? "Creating…"
-      : "Saving…"
-    : isCreate
-      ? "Create User"
-      : "Save Changes"
-
-  const handleCreate = async (data: UserFormValues) => {
-    setIsPending(true)
-    const { error } = await addUser({
-      name: data.name,
-      email: data.email,
-      role: data.role,
-      status: data.status,
-    })
-    setIsPending(false)
-
-    if (!error) {
-      toast.success("User created successfully")
-      onOpenChange(false)
-    } else {
-      toast.error(error || "Failed to create user")
-    }
-  }
+  const submitText = isPending ? "Saving…" : "Save Changes"
 
   const handleEdit = async (data: UserFormValues) => {
     if (!userId) return
@@ -138,8 +110,6 @@ export function UserSheet({
     }
   }
 
-  const handleSubmit = isCreate ? handleCreate : handleEdit
-
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       <SheetContent
@@ -160,13 +130,13 @@ export function UserSheet({
         <Separator />
 
         <div className="flex-1 px-2 py-2">
-          {!isCreate && userLoading ? (
+          {userLoading ? (
             <UserFormSkeleton />
           ) : (
             <UserForm
               key={`${mode}-${userId}`}
               initialData={initialData}
-              onSubmit={handleSubmit}
+              onSubmit={handleEdit}
               onCancel={() => onOpenChange(false)}
               title=""
               description=""

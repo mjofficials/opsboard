@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { User } from '../types';
+import { getApiErrorMessage } from '@/lib/api/getApiErrorMessage';
 import { userService } from '../services/userService';
 
 export const useUsers = () => {
@@ -14,16 +15,6 @@ export const useUsers = () => {
     } = useQuery({
         queryKey: ['users'],
         queryFn: userService.getUsers,
-    });
-
-    const invalidateUsers = () => {
-        queryClient.invalidateQueries({ queryKey: ['users'] });
-    };
-
-    const addMutation = useMutation({
-        mutationFn: (userData: Omit<User, 'id' | 'created_at' | 'updated_at'>) =>
-            userService.createUser(userData),
-        onSuccess: invalidateUsers,
     });
 
     const editMutation = useMutation({
@@ -44,21 +35,12 @@ export const useUsers = () => {
     });
 
     // Wrapping mutations to maintain the same API return format `{ error }`
-    const addUser = async (userData: Omit<User, 'id' | 'created_at' | 'updated_at'>) => {
-        try {
-            await addMutation.mutateAsync(userData);
-            return { error: null };
-        } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
-        }
-    };
-
     const editUser = async (id: string, updates: Partial<User>) => {
         try {
             await editMutation.mutateAsync({ id, updates });
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -67,7 +49,7 @@ export const useUsers = () => {
             await removeMutation.mutateAsync(id);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -76,7 +58,6 @@ export const useUsers = () => {
         isLoading,
         isError,
         error: error ? (error as Error).message : null,
-        addUser,
         editUser,
         removeUser,
         refreshUsers: refetch,
@@ -89,6 +70,7 @@ export const useUser = (id: string) => {
     return useQuery({
         queryKey: ['users', id],
         queryFn: () => userService.getUser(id),
+        enabled: !!id,
         initialData: () => {
             // Find the user in the existing 'users' list cache
             const users = queryClient.getQueryData<User[]>(['users']);
