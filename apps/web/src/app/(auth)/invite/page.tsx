@@ -58,7 +58,7 @@ function InviteLoading() {
 
 function InviteContent() {
   const token = useSearchParams().get("token");
-  const { user, isInitialized, login, register, logout } = useAuth();
+  const { user, isInitialized, isLoading, login, register, logout } = useAuth();
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
@@ -123,7 +123,7 @@ function InviteContent() {
         error={error}
       >
         <CardFooter>
-          <Button className="w-full h-11" onClick={() => logout()}>Log out to continue</Button>
+          <Button className="w-full h-11" onClick={() => logout()} isLoading={isLoading}>Log out to continue</Button>
         </CardFooter>
       </InviteCard>
     );
@@ -133,8 +133,8 @@ function InviteContent() {
     return (
       <InviteCard description={<>Join {organization} as {email}.</>} error={error}>
         <CardFooter>
-          <Button className="w-full h-11" onClick={accept} disabled={isSubmitting}>
-            {isSubmitting ? "Joining..." : "Accept invitation"}
+          <Button className="w-full h-11" onClick={accept} isLoading={isSubmitting}>
+            Accept invitation
           </Button>
         </CardFooter>
       </InviteCard>
@@ -153,8 +153,8 @@ function InviteContent() {
             <AppInput name="password" label="Password" type="password" placeholder="Enter your password" disabled={isSubmitting} />
           </CardContent>
           <CardFooter className="mt-4">
-            <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
-              {isSubmitting ? "Joining..." : "Log in & Join"}
+            <Button type="submit" className="w-full h-11" isLoading={isSubmitting}>
+              Log in &amp; Join
             </Button>
           </CardFooter>
         </AppForm>
@@ -174,8 +174,8 @@ function InviteContent() {
           <AppInput name="password" label="Password" type="password" placeholder="Choose a password" disabled={isSubmitting} />
         </CardContent>
         <CardFooter className="mt-4">
-          <Button type="submit" className="w-full h-11" disabled={isSubmitting}>
-            {isSubmitting ? "Joining..." : "Create Account & Join"}
+          <Button type="submit" className="w-full h-11" isLoading={isSubmitting}>
+            Create Account &amp; Join
           </Button>
         </CardFooter>
       </AppForm>

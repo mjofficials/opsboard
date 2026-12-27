@@ -59,8 +59,8 @@ export default function ForgotPasswordPage() {
           <AppInput name="email" label="Email" type="email" placeholder="Enter your email" disabled={isPending} />
         </CardContent>
         <CardFooter className="mt-4 flex flex-col space-y-4">
-          <Button type="submit" className="w-full h-11" disabled={isPending}>
-            {isPending ? "Sending..." : "Send reset link"}
+          <Button type="submit" className="w-full h-11" isLoading={isPending}>
+            Send reset link
           </Button>
           <Link href="/login" className="text-sm font-semibold text-primary hover:underline">Back to sign in</Link>
         </CardFooter>

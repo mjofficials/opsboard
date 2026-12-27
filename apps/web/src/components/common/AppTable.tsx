@@ -29,18 +29,7 @@ import {
 } from "@/components/ui/table"
 import { Button } from "@/components/ui/button"
 
-
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
-import { Trash2Icon } from "lucide-react"
+import { ConfirmDialog } from "@/components/common/ConfirmDialog"
 
 interface AppTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -48,9 +37,12 @@ interface AppTableProps<TData, TValue> {
   searchKey?: string
   handleView?: (args: TData) => void
   handleEdit?: (args: TData) => void
-  handleDelete?: (args: TData) => void
+  handleDelete?: (args: TData) => Promise<unknown>
   handleAccept?: (args: TData) => void
   handleReject?: (args: TData) => void
+  /** Hide Edit or Delete on rows where they are not allowed. */
+  canEdit?: (args: TData) => boolean
+  canDelete?: (args: TData) => boolean
 }
 
 export function AppTable<TData, TValue>({
@@ -61,10 +53,12 @@ export function AppTable<TData, TValue>({
   handleDelete,
   handleAccept,
   handleReject,
+  canEdit,
+  canDelete,
 }: AppTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
-  const [selectedItemId, setSelectedItemId] = React.useState<TData | null>(null)
+  const [itemToDelete, setItemToDelete] = React.useState<TData | null>(null)
 
   // eslint-disable-next-line react-hooks/incompatible-library
   const table = useReactTable({
@@ -72,8 +66,12 @@ export function AppTable<TData, TValue>({
     columns: [...columns, {
       accessorKey: "actions",
       header: "Actions",
-      cell: ({ row }) => (
-        <>
+      cell: ({ row }) => {
+        const showEdit = handleEdit && (canEdit?.(row.original) ?? true)
+        const showDelete = handleDelete && (canDelete?.(row.original) ?? true)
+        if (!handleView && !showEdit && !showDelete && !handleAccept && !handleReject) return null
+
+        return (
           <DropdownMenu>
             <DropdownMenuTrigger asChild>
               <Button variant="outline">
@@ -83,39 +81,21 @@ export function AppTable<TData, TValue>({
             <DropdownMenuContent>
               <DropdownMenuGroup>
                 {handleView && <DropdownMenuItem onClick={() => handleView?.(row.original)}>View</DropdownMenuItem>}
-                {handleEdit && <DropdownMenuItem onClick={() => handleEdit?.(row.original)}>Edit</DropdownMenuItem>}
+                {showEdit && <DropdownMenuItem onClick={() => handleEdit?.(row.original)}>Edit</DropdownMenuItem>}
                 {handleAccept && <DropdownMenuItem onClick={() => handleAccept?.(row.original)}>Accept</DropdownMenuItem>}
                 {handleReject && <DropdownMenuItem onClick={() => handleReject?.(row.original)}>Reject</DropdownMenuItem>}
-                {handleDelete && <DropdownMenuItem
+                {showDelete && <DropdownMenuItem
                   onClick={() => {
-                    setSelectedItemId(row.original)
+                    setItemToDelete(row.original)
                     setIsDeleteDialogOpen(true)
-                  }}
-                  // Prevent the dropdown menu from closing when this item is selected
-                  onSelect={(e: Event) => e.preventDefault()}>
+                  }}>
                   Delete
                 </DropdownMenuItem>}
               </DropdownMenuGroup>
             </DropdownMenuContent>
           </DropdownMenu>
-
-          {/* Delete Dialog */}
-          <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-            <AlertDialogContent size="sm">
-              <AlertDialogHeader>
-                <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-                  <Trash2Icon />
-                </AlertDialogMedia>
-                <AlertDialogTitle>Are you sure you want to delete this item?</AlertDialogTitle>
-              </AlertDialogHeader>
-              <AlertDialogFooter>
-                <AlertDialogCancel variant="outline">Cancel</AlertDialogCancel>
-                <AlertDialogAction variant="destructive" onClick={() => handleDelete?.(selectedItemId!)}>Delete</AlertDialogAction>
-              </AlertDialogFooter>
-            </AlertDialogContent>
-          </AlertDialog>
-        </>
-      ),
+        )
+      },
     }],
     getCoreRowModel: getCoreRowModel(),
     getPaginationRowModel: getPaginationRowModel(),
@@ -128,6 +108,12 @@ export function AppTable<TData, TValue>({
 
   return (
     <div>
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        title="Are you sure you want to delete this item?"
+        onConfirm={async () => { if (itemToDelete) await handleDelete?.(itemToDelete) }}
+      />
       <div className="rounded-md border bg-card">
         <Table>
           <TableHeader>

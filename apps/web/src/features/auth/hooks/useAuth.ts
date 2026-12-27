@@ -4,7 +4,7 @@ import { authService } from '../services/authService';
 import { useQueryClient } from '@tanstack/react-query';
 
 export const useAuth = () => {
-  const { user, session, status, error, isInitialized, setAuthLoading, setAuthSession, clearAuthSession, setAuthError, clearAuthError } = useAuthStore();
+  const { user, session, status, error, isInitialized, setAuthLoading, setAuthSession, clearAuthSession, setAuthError, clearAuthError, setActiveOrganization } = useAuthStore();
   const queryClient = useQueryClient();
 
   const initAuth = useCallback(async (options?: { silent?: boolean }) => {
@@ -76,12 +76,8 @@ export const useAuth = () => {
 
   const createOrganization = async (name: string) => {
     if (!user?.id) return { error: new Error('Not authenticated') };
-    setAuthLoading();
     const { data, error } = await authService.createOrganization(name);
-    if (error) {
-      setAuthError(error.message);
-      return { error };
-    }
+    if (error) return { error: error as Error };
     // Update user locally. The API makes the creator the owner.
     setAuthSession({
       session: null,
@@ -95,6 +91,7 @@ export const useAuth = () => {
         ],
       },
     });
+    setActiveOrganization(data.id);
     return { data };
   };
 

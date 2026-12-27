@@ -11,8 +11,8 @@ export interface Project {
     organizationId: string; // Organization ID
     assigneeId?: string | null; // User ID
     assignee?: Assignee | null;
-    created_at: string;
-    updated_at: string;
+    createdAt: string;
+    updatedAt: string;
 }
 
 export interface ProjectsState {

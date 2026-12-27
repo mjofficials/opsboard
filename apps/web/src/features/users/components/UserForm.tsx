@@ -1,6 +1,7 @@
 'use client';
 
 import { AppForm } from '@/components/form/AppForm';
+import { SubmitButton } from '@/components/form/SubmitButton';
 import { AppInput } from '@/components/form/inputs/AppInput';
 import { AppSelect } from '@/components/form/inputs/AppSelect';
 import { Button } from '@/components/ui/button';
@@ -32,6 +33,8 @@ interface UserFormProps {
   title?: string;
   description?: string;
   submitText?: string;
+  /** On your own account: you can change your email, but not your role or status. */
+  isSelf?: boolean;
   isReadOnly?: boolean;
 }
 
@@ -43,6 +46,7 @@ export function UserForm({
   description = 'Enter the details for this user.',
   submitText = 'Submit User',
   isReadOnly = false,
+  isSelf = false,
 }: UserFormProps) {
   const handleCancel = () => onCancel?.();
 
@@ -85,27 +89,36 @@ export function UserForm({
             name="email"
             label="Email Address"
             placeholder="E.g. john@example.com"
-            disabled={isReadOnly}
+            disabled={isReadOnly || !isSelf}
+            description={
+              isReadOnly ? undefined
+                : isSelf ? "We'll send a link to the new address. The current one stays in use until you open it."
+                  : "Only the person themselves can change this."
+            }
             required
           />
 
-          <AppSelect
-            name="role"
-            label="Role"
-            options={roleOptions}
-            placeholder="Select Role"
-            disabled={isReadOnly}
-            required
-          />
+          {(!isSelf || isReadOnly) && (
+            <>
+              <AppSelect
+                name="role"
+                label="Role"
+                options={roleOptions}
+                placeholder="Select Role"
+                disabled={isReadOnly}
+                required
+              />
 
-          <AppSelect
-            name="status"
-            label="Status"
-            options={USER_STATUS_OPTIONS}
-            placeholder="Select Status"
-            disabled={isReadOnly}
-            required
-          />
+              <AppSelect
+                name="status"
+                label="Status"
+                options={USER_STATUS_OPTIONS}
+                placeholder="Select Status"
+                disabled={isReadOnly}
+                required
+              />
+            </>
+          )}
         </CardContent>
         <CardFooter className="flex justify-end mt-5">
           <Button
@@ -116,7 +129,7 @@ export function UserForm({
           >
             {isReadOnly ? 'Close' : 'Cancel'}
           </Button>
-          {!isReadOnly && <Button type="submit">{submitText}</Button>}
+          {!isReadOnly && <SubmitButton>{submitText}</SubmitButton>}
         </CardFooter>
       </AppForm>
     </Card>

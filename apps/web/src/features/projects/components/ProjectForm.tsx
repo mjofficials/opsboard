@@ -2,6 +2,7 @@
 
 import { z } from 'zod';
 import { AppForm } from '@/components/form/AppForm';
+import { SubmitButton } from '@/components/form/SubmitButton';
 import { AppInput } from '@/components/form/inputs/AppInput';
 import { AppSelect } from '@/components/form/inputs/AppSelect';
 import { Button } from '@/components/ui/button';
@@ -111,7 +112,7 @@ export function ProjectForm({
           >
             {isReadOnly ? 'Close' : 'Cancel'}
           </Button>
-          {!isReadOnly && <Button type="submit">{submitText}</Button>}
+          {!isReadOnly && <SubmitButton>{submitText}</SubmitButton>}
         </CardFooter>
       </AppForm>
     </Card>

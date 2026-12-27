@@ -7,11 +7,13 @@ import { ColumnDef } from "@tanstack/react-table"
 import { useRouter } from "next/navigation"
 
 import { AppTable } from "@/components/common/AppTable"
+import { Loading } from "@/components/common/Loading"
 import { Button } from "@/components/ui/button"
 import { useProjects } from "@/features/projects/hooks/useProjects"
 import { Project } from "@/features/projects/types"
 import { ProjectSheet, ProjectSheetMode } from "@/features/projects/components/ProjectSheet"
 import { useAuth } from "@/features/auth/hooks/useAuth"
+import { formatDate } from "@/lib/utils"
 
 interface SheetState {
   open: boolean
@@ -61,12 +63,7 @@ export default function ProjectsPage() {
     {
       accessorKey: "createdAt",
       header: "Created Date",
-      cell: ({ row }) => {
-        const dateString: string = row.getValue("createdAt")
-        return dateString
-          ? new Date(dateString).toLocaleDateString()
-          : "Unknown"
-      },
+      cell: ({ row }) => formatDate(row.original.createdAt),
     },
   ]
 
@@ -96,9 +93,7 @@ export default function ProjectsPage() {
       </div>
 
       {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground animate-pulse">
-          Loading dataset...
-        </div>
+        <Loading />
       ) : (
         <AppTable
           columns={columns}

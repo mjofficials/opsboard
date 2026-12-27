@@ -1,9 +1,9 @@
 export interface Organization {
   id: string;
   name: string;
-  logo_path?: string | null;
-  plan?: 'free' | 'pro' | 'enterprise';
-  billing_email?: string | null;
-  created_at: string;
-  updated_at: string;
+  logoPath?: string | null;
+  plan?: 'FREE' | 'PRO' | 'ENTERPRISE';
+  billingEmail?: string | null;
+  createdAt: string;
+  updatedAt: string;
 }

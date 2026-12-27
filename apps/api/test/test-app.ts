@@ -20,7 +20,7 @@ export const ORG = '11111111-1111-4111-8111-111111111111';
 
 const model = () => ({
   findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
-  groupBy: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
+  deleteMany: vi.fn().mockResolvedValue({}), groupBy: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
 });
 
 const mockPrisma = () => ({

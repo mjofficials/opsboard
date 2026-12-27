@@ -8,7 +8,6 @@ import { Input } from '@/components/ui/input';
 import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import {
   AlertDialog,
-  AlertDialogAction,
   AlertDialogCancel,
   AlertDialogContent,
   AlertDialogDescription,
@@ -110,13 +109,9 @@ export default function DangerZonePage() {
                 <AlertDialogCancel onClick={() => setConfirmText('')}>
                   Cancel
                 </AlertDialogCancel>
-                <AlertDialogAction
-                  onClick={handleDelete}
-                  disabled={!isConfirmed || isDeleting}
-                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
-                >
-                  {isDeleting ? 'Deleting…' : 'Delete Organization'}
-                </AlertDialogAction>
+                <Button variant="destructive" onClick={handleDelete} disabled={!isConfirmed} isLoading={isDeleting}>
+                  Delete Organization
+                </Button>
               </AlertDialogFooter>
             </AlertDialogContent>
           </AlertDialog>

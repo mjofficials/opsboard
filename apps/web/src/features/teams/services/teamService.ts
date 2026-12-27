@@ -7,7 +7,7 @@ export const teamService = {
     return data;
   },
 
-  async createTeamMember(teamMemberData: Omit<TeamMember, 'id' | 'created_at' | 'updated_at'>) {
+  async createTeamMember(teamMemberData: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt'>) {
     const { data } = await apiClient.post<TeamMember>('/teams', teamMemberData);
     return data;
   },

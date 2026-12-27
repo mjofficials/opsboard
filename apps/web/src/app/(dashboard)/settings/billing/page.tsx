@@ -7,6 +7,7 @@ import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import { Skeleton } from '@/components/ui/skeleton';
 import { Separator } from '@/components/ui/separator';
+import { toTitleCase } from '@/lib/utils';
 import { CreditCardIcon, CheckIcon } from 'lucide-react';
 
 export default function BillingPage() {
@@ -22,7 +23,7 @@ export default function BillingPage() {
     );
   }
 
-  const plan = organization?.plan ?? 'free';
+  const plan = organization?.plan ?? 'FREE';
 
   return (
     <div className="space-y-6">
@@ -38,28 +39,28 @@ export default function BillingPage() {
         <CardHeader>
           <CardTitle className="text-base">Current Plan</CardTitle>
           <CardDescription>You are on the{' '}
-            <Badge variant="secondary" className="capitalize">{plan}</Badge>{' '}
+            <Badge variant="secondary">{toTitleCase(plan)}</Badge>{' '}
             plan.
           </CardDescription>
         </CardHeader>
         <CardContent className="space-y-4">
           <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['free', 'pro', 'enterprise'] as const).map((p) => (
+            {(['FREE', 'PRO', 'ENTERPRISE'] as const).map((p) => (
               <div
                 key={p}
                 className={`rounded-lg border p-4 ${plan === p ? 'border-primary bg-accent' : 'border-border'
                   }`}
               >
                 <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold capitalize">{p}</span>
+                  <span className="font-semibold">{toTitleCase(p)}</span>
                   {plan === p && (
                     <CheckIcon className="h-4 w-4 text-primary" />
                   )}
                 </div>
                 <p className="text-xs text-muted-foreground">
-                  {p === 'free' && 'Up to 3 projects, 5 team members.'}
-                  {p === 'pro' && 'Unlimited projects, 25 team members.'}
-                  {p === 'enterprise' && 'Unlimited everything + SSO.'}
+                  {p === 'FREE' && 'Up to 3 projects, 5 team members.'}
+                  {p === 'PRO' && 'Unlimited projects, 25 team members.'}
+                  {p === 'ENTERPRISE' && 'Unlimited everything + SSO.'}
                 </p>
               </div>
             ))}
@@ -83,7 +84,7 @@ export default function BillingPage() {
           <CardDescription>
             Billing email:{' '}
             <span className="text-foreground font-medium">
-              {organization?.billing_email ?? 'Not set'}
+              {organization?.billingEmail ?? 'Not set'}
             </span>
           </CardDescription>
         </CardHeader>

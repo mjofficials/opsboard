@@ -23,7 +23,7 @@ export const useProjects = () => {
     };
 
     const addMutation = useMutation({
-        mutationFn: (projectData: Omit<Project, 'id' | 'created_at' | 'updated_at'>) =>
+        mutationFn: (projectData: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>) =>
             projectService.createProject(projectData),
         onSuccess: invalidateProjects,
     });
@@ -46,7 +46,7 @@ export const useProjects = () => {
     });
 
     // Wrapping mutations to maintain the same API return format `{ error }`
-    const addProject = async (projectData: Omit<Project, 'id' | 'created_at' | 'updated_at'>) => {
+    const addProject = async (projectData: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>) => {
         try {
             await addMutation.mutateAsync(projectData);
             return { error: null };

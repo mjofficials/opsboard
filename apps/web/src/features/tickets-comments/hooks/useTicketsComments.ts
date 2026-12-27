@@ -1,4 +1,5 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query';
+import { getApiErrorMessage } from '@/lib/api/getApiErrorMessage';
 import { ticketCommentsService } from '../services/ticketsCommentsService';
 import { TicketComment } from '../types';
 
@@ -22,7 +23,7 @@ export const useTicketsComments = (ticketId?: string) => {
     };
 
     const addMutation = useMutation({
-        mutationFn: (ticketData: Omit<TicketComment, 'id' | 'created_at' | 'updated_at'>) =>
+        mutationFn: (ticketData: Omit<TicketComment, 'id' | 'createdAt' | 'updatedAt'>) =>
             ticketCommentsService.createTicketComment(ticketData),
         onSuccess: invalidateTicketsComments,
     });
@@ -45,12 +46,12 @@ export const useTicketsComments = (ticketId?: string) => {
     });
 
     // Wrapping mutations to maintain the same API return format `{ error }`
-    const addTicketComment = async (ticketCommentData: Omit<TicketComment, 'id' | 'created_at' | 'updated_at'>) => {
+    const addTicketComment = async (ticketCommentData: Omit<TicketComment, 'id' | 'createdAt' | 'updatedAt'>) => {
         try {
             await addMutation.mutateAsync(ticketCommentData);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -59,7 +60,7 @@ export const useTicketsComments = (ticketId?: string) => {
             await editMutation.mutateAsync({ id, updates });
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -68,7 +69,7 @@ export const useTicketsComments = (ticketId?: string) => {
             await removeMutation.mutateAsync(id);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 

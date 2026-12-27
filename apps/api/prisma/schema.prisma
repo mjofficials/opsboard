@@ -80,6 +80,8 @@ model User {
 
   /// Empty until the user opens the link sent to their address. Needed to sign in
   emailVerifiedAt            DateTime? @map("email_verified_at")
+  /// New address waiting to be confirmed. The current one stays in use until then
+  pendingEmail               String?   @map("pending_email")
   emailVerificationHash      String?   @unique @map("email_verification_hash")
   emailVerificationExpiresAt DateTime? @map("email_verification_expires_at")
 

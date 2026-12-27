@@ -57,8 +57,9 @@ export default function OnboardingPage() {
     router.push("/dashboard");
   };
 
-  // Render nothing while auth resolves or a redirect is in flight
-  if (isLoading || !user || user?.organizationId) {
+  // Render nothing while auth resolves or a redirect is in flight. After submitting, the
+  // form stays until the dashboard opens, so the screen doesn't go blank.
+  if (!submitting && (isLoading || !user || user?.organizationId)) {
     return null;
   }
 
@@ -98,9 +99,10 @@ export default function OnboardingPage() {
           <Button
             type="submit"
             className="w-full text-md h-11"
-            disabled={!orgName.trim() || submitting}
+            disabled={!orgName.trim()}
+            isLoading={submitting}
           >
-            {submitting ? "Creating..." : "Create Organization"}
+            Create Organization
           </Button>
         </CardFooter>
       </form>

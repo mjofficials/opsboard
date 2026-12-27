@@ -26,7 +26,7 @@ export const useTeams = (filters?: TeamFilters) => {
     };
 
     const addMutation = useMutation({
-        mutationFn: (teamMemberData: Omit<TeamMember, 'id' | 'created_at' | 'updated_at'>) =>
+        mutationFn: (teamMemberData: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt'>) =>
             teamService.createTeamMember(teamMemberData),
         onSuccess: invalidateTeams,
     });
@@ -51,7 +51,7 @@ export const useTeams = (filters?: TeamFilters) => {
     });
 
     // Wrapping mutations to maintain the same API return format `{ error }`
-    const addTeamMember = async (teamMemberData: Omit<TeamMember, 'id' | 'created_at' | 'updated_at'>) => {
+    const addTeamMember = async (teamMemberData: Omit<TeamMember, 'id' | 'createdAt' | 'updatedAt'>) => {
         try {
             await addMutation.mutateAsync(teamMemberData);
             return { error: null };

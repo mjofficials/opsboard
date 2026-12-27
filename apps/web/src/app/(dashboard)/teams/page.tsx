@@ -1,6 +1,7 @@
 'use client';
 
 import { AppTable } from '@/components/common/AppTable';
+import { Loading } from '@/components/common/Loading';
 import { Button } from '@/components/ui/button';
 import { useTeams } from '@/features/teams/hooks/useTeams';
 import { TeamMember } from '@/features/teams/types';
@@ -12,6 +13,7 @@ import { useAuth } from '@/features/auth/hooks/useAuth';
 import InviteModal, { InviteFormValues } from '@/features/teams/components/inviteModal';
 import { useState } from 'react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { formatDate } from '@/lib/utils';
 
 export default function TeamsPage() {
   const { user } = useAuth();
@@ -49,22 +51,17 @@ export default function TeamsPage() {
     {
       accessorKey: 'createdAt',
       header: 'Created Date',
-      cell: ({ row }) => {
-        const dateString: string = row.getValue('createdAt');
-        return dateString ? new Date(dateString).toLocaleDateString() : 'Unknown';
-      },
+      cell: ({ row }) => formatDate(row.original.createdAt),
     },
   ];
 
   const handleSubmit = async (data: InviteFormValues) => {
-    console.log(data);
-
     const payload = {
       email: data.email,
       role: data.role,
       organizationId: user?.organizationId,
     };
-    const { error } = await addTeamMember(payload as Omit<TeamMember, 'id' | 'created_at'>);
+    const { error } = await addTeamMember(payload as Omit<TeamMember, 'id' | 'createdAt'>);
     if (!error) {
       toast.success('Team member invited successfully');
     } else {
@@ -74,7 +71,6 @@ export default function TeamsPage() {
   };
 
   const handleDelete = async (id: string) => {
-    console.log(id);
     const { error } = await deleteTeamMember(id);
     if (!error) {
       toast.success('Team member deleted successfully');
@@ -119,14 +115,13 @@ export default function TeamsPage() {
       <InviteModal onSubmit={handleSubmit} isOpen={isOpen} setIsOpen={setIsOpen} />
 
       {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground animate-pulse">
-          Loading dataset...
-        </div>
+        <Loading />
       ) : (
         <AppTable
           columns={columns}
           data={teams || []}
           handleDelete={isAdminOrOwner ? (args) => handleDelete(args.id) : undefined}
+          canDelete={(row) => (user?.role === 'OWNER' || row.role !== 'OWNER') && row.userId !== user?.id}
         />
       )}
     </div>

@@ -46,11 +46,22 @@ describe('Authentication', () => {
       const token = new URL(sendLink.mock.calls[0][3].url).searchParams.get('token')!;
       const stored = prisma.user.updateMany.mock.calls[0][0].data.emailVerificationHash;
       expect(stored).not.toBe(token);
+      prisma.user.findFirst.mockResolvedValue({ id: 'u1', pendingEmail: null, memberships: [] });
       await post('/auth/verify-email', { token }).expect(200);
-      expect(prisma.user.updateMany.mock.lastCall?.[0]).toEqual({
-        where: { emailVerificationHash: stored, emailVerificationExpiresAt: { gt: expect.any(Date) } },
-        data: { emailVerifiedAt: expect.any(Date), emailVerificationHash: null, emailVerificationExpiresAt: null },
+      expect(prisma.user.findFirst.mock.calls[0][0].where).toEqual({
+        emailVerificationHash: stored, emailVerificationExpiresAt: { gt: expect.any(Date) },
       });
+      const { where, data: confirmed } = prisma.user.update.mock.calls[0][0];
+      expect(where).toEqual({ id: 'u1', emailVerificationHash: stored });
+      expect(confirmed).toMatchObject({ emailVerifiedAt: expect.any(Date), emailVerificationHash: null });
+      expect(confirmed).not.toHaveProperty('email');
+    });
+
+    it('switches to a new address once it is confirmed, on memberships too', async () => {
+      prisma.user.findFirst.mockResolvedValue({ id: 'u1', pendingEmail: 'next@example.com', memberships: [{ organizationId: ORG }] });
+      await post('/auth/verify-email', { token: 't' }).expect(200);
+      expect(prisma.user.update.mock.calls[0][0].data).toMatchObject({ email: 'next@example.com', pendingEmail: null, passwordResetHash: null });
+      expect(prisma.organizationMember.updateMany).toHaveBeenCalledWith({ where: { userId: 'u1' }, data: { email: 'next@example.com' } });
     });
 
     it('starts a session right away for someone using an invite sent to that address', async () => {
@@ -71,7 +82,7 @@ describe('Authentication', () => {
     });
 
     it('rejects a used or expired link', async () => {
-      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      prisma.user.findFirst.mockResolvedValue(null);
       await post('/auth/verify-email', { token: 'used' }).expect(400);
     });
 

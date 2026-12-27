@@ -1,6 +1,7 @@
 "use client"
 
 import { AppForm } from "@/components/form/AppForm"
+import { SubmitButton } from "@/components/form/SubmitButton"
 import { AppInput } from "@/components/form/inputs/AppInput"
 import { AppSelect } from "@/components/form/inputs/AppSelect"
 import { Button } from "@/components/ui/button"
@@ -19,7 +20,7 @@ interface InviteModalProps {
     isOpen: boolean;
     setIsOpen: (isOpen: boolean) => void;
     initialData?: InviteFormValues;
-    onSubmit: (data: InviteFormValues) => void;
+    onSubmit: (data: InviteFormValues) => Promise<void>;
 }
 
 export default function InviteModal({
@@ -69,7 +70,7 @@ export default function InviteModal({
                         <DialogClose asChild>
                             <Button variant="outline">Cancel</Button>
                         </DialogClose>
-                        <Button type="submit">Invite</Button>
+                        <SubmitButton>Invite</SubmitButton>
                     </DialogFooter>
 
                 </AppForm>

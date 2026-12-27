@@ -12,7 +12,7 @@ export const projectService = {
     return data;
   },
 
-  async createProject(project: Omit<Project, 'id' | 'created_at' | 'updated_at'>) {
+  async createProject(project: Omit<Project, 'id' | 'createdAt' | 'updatedAt'>) {
     const { data } = await apiClient.post<Project>('/projects', project);
     return data;
   },

@@ -45,8 +45,8 @@ function VerifyEmailContent() {
       error={error && getApiErrorMessage(error)}
     >
       <CardFooter className="flex flex-col space-y-4">
-        <Button className="w-full h-11" onClick={() => mutate()} disabled={isPending}>
-          {isPending ? "Confirming..." : "Confirm my email"}
+        <Button className="w-full h-11" onClick={() => mutate()} isLoading={isPending}>
+          Confirm my email
         </Button>
         <Link href="/login" className="text-sm font-semibold text-primary hover:underline">Back to sign in</Link>
       </CardFooter>

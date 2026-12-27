@@ -9,6 +9,7 @@ interface AuthStore extends AuthState {
   clearAuthError: () => void;
   clearAuthSession: () => void;
   setActiveOrganization: (orgId: string) => void;
+  updateOrganization: (orgId: string, changes: { name?: string; logo_path?: string }) => void;
 }
 
 export const useAuthStore = create<AuthStore>()(
@@ -103,6 +104,16 @@ export const useAuthStore = create<AuthStore>()(
 
         return { user: newUser };
       }),
+
+      // Login and session responses hold these fields in different places, so set both
+      updateOrganization: (orgId, changes) => set((state) => state.user ? {
+        user: {
+          ...state.user,
+          organizations: state.user.organizations?.map((org) => org.organizationId === orgId
+            ? { ...org, ...changes, organizations: { name: '', ...org.organizations, ...changes } }
+            : org),
+        },
+      } : state),
     }),
     {
       name: 'auth-storage', // zustand persist handles localStorage for the store

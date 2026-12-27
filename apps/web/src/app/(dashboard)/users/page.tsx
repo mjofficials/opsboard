@@ -2,6 +2,7 @@
 
 import { useState } from "react"
 import { AppTable } from "@/components/common/AppTable";
+import { Loading } from "@/components/common/Loading";
 import { Button } from "@/components/ui/button";
 import { useUsers } from "@/features/users/hooks/useUsers";
 import { ColumnDef } from "@tanstack/react-table"
@@ -9,6 +10,7 @@ import { User } from "@/features/users/types";
 import { toast } from "sonner";
 import { UserSheet, UserSheetMode } from "@/features/users/components/UserSheet";
 import { useAuth } from "@/features/auth/hooks/useAuth";
+import { formatDate } from "@/lib/utils";
 
 interface SheetState {
   open: boolean
@@ -23,6 +25,8 @@ export default function UsersPage() {
   const { users, isLoading, isError, error, removeUser } = useUsers()
 
   const isAdminOrOwner = user?.role === 'ADMIN' || user?.role === 'OWNER'
+  // Same rules as the API: only owners manage owners, and nobody removes themselves
+  const canManage = (row: User) => user?.role === 'OWNER' || row.role !== 'OWNER'
 
   const [sheet, setSheet] = useState<SheetState>(CLOSED)
 
@@ -56,10 +60,7 @@ export default function UsersPage() {
     {
       accessorKey: "createdAt",
       header: "Created Date",
-      cell: ({ row }) => {
-        const dateString: string = row.getValue("createdAt")
-        return dateString ? new Date(dateString).toLocaleDateString() : "Unknown"
-      },
+      cell: ({ row }) => formatDate(row.original.createdAt),
     }
   ];
 
@@ -88,7 +89,7 @@ export default function UsersPage() {
       </div>
 
       {isLoading ? (
-        <div className="py-10 text-center text-muted-foreground animate-pulse">Loading dataset...</div>
+        <Loading />
       ) : (
         <AppTable
           columns={columns}
@@ -96,6 +97,8 @@ export default function UsersPage() {
           handleView={(row) => openSheet("view", row.id)}
           handleEdit={isAdminOrOwner ? (row) => openSheet("edit", row.id) : undefined}
           handleDelete={isAdminOrOwner ? (row) => handleDelete(row.id) : undefined}
+          canEdit={canManage}
+          canDelete={(row) => canManage(row) && row.id !== user?.id}
         />
       )}
 

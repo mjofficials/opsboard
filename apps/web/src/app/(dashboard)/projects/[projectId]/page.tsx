@@ -1,12 +1,13 @@
 "use client"
 
+import { Loading } from "@/components/common/Loading"
 import { Button } from "@/components/ui/button"
 import { useProject } from "@/features/projects/hooks/useProjects"
 import { TicketSheet, TicketSheetMode } from "@/features/tickets/components/TicketSheet"
 import { TicketWorkspaceDetail } from "@/features/tickets/components/TicketWorkspaceDetail"
 import { useTickets } from "@/features/tickets/hooks/useTickets"
 import { TICKET_PRIORITY_CLASSES } from "@/features/tickets/enums"
-import { toTitleCase } from "@/lib/utils"
+import { formatDate, toTitleCase } from "@/lib/utils"
 import { ArrowLeft, Plus, Ticket as TicketIcon } from "lucide-react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { useRouter, useSearchParams } from "next/navigation"
@@ -37,7 +38,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
   const projectTickets = tickets?.filter(t => t.projectId === projectId) || []
 
   if (projectLoading || ticketsLoading) {
-    return <div className="p-8 text-center text-muted-foreground animate-pulse">Loading workspace...</div>
+    return <Loading text="Loading workspace..." />
   }
 
   const openSheet = (mode: TicketSheetMode, ticketId?: string) =>
@@ -103,7 +104,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
                       <div className="flex justify-between items-center text-xs text-muted-foreground">
                         <span className="capitalize">{toTitleCase(ticket.status)}</span>
                         <span className="truncate px-2">{ticket.assignee?.name ?? "Unassigned"}</span>
-                        <span>{new Date(ticket.createdAt).toLocaleDateString()}</span>
+                        <span>{formatDate(ticket.createdAt)}</span>
                       </div>
                     </button>
                   )

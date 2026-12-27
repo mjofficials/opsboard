@@ -9,10 +9,8 @@ import { Skeleton } from '@/components/ui/skeleton';
 import { useAuth } from '@/features/auth/hooks/useAuth';
 import { ReadOnlyBanner } from '@/features/settings/components/ReadOnlyBanner';
 import { useOrganization } from '@/features/settings/hooks/useOrganization';
-import { settingsService } from '@/features/settings/services/settingsService';
-import { Organization } from '@/features/settings/types';
 import { UploadIcon } from 'lucide-react';
-import { useEffect, useRef, useState } from 'react';
+import { useRef, useState } from 'react';
 import { toast } from 'sonner';
 
 export default function GeneralSettingsPage() {
@@ -20,53 +18,35 @@ export default function GeneralSettingsPage() {
   const isOwner = user?.role === 'OWNER';
   const isAdmin = user?.role === 'ADMIN';
   const isMember = user?.role === 'MEMBER';
-  const { organization, isLoading, updateOrganization, isUpdating } = useOrganization(
+  const { organization, isLoading, updateOrganization, isUpdating, uploadLogo, isUploadingLogo } = useOrganization(
     user?.organizationId
   );
 
-  const [form, setForm] = useState<Partial<Organization>>({});
-  const [isDirty, setIsDirty] = useState(false);
-  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  // Unsaved name, tied to its organization so that switching discards it
+  const [draft, setDraft] = useState<{ orgId: string; name: string } | null>(null);
+  const name = (draft?.orgId === organization?.id ? draft?.name : undefined) ?? organization?.name ?? '';
+  const isDirty = name.trim() !== '' && name !== organization?.name;
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  useEffect(() => {
-    if (organization) {
-      setForm({
-        name: organization.name,
-      });
-      setIsDirty(false);
-    }
-  }, [organization]);
-
-  const handleChange = (key: keyof Organization, value: string) => {
-    setForm((prev) => ({ ...prev, [key]: value }));
-    setIsDirty(true);
-  };
-
   const handleSave = async () => {
-    const { error } = await updateOrganization(form);
+    const { error } = await updateOrganization({ name: name.trim() });
     if (error) {
       toast.error('Failed to save settings', { description: error });
     } else {
       toast.success('Settings saved');
-      setIsDirty(false);
+      setDraft(null);
     }
   };
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
-    if (!file || !user?.organizationId) return;
-    setIsUploadingAvatar(true);
-    try {
-      const url = await settingsService.uploadOrgAvatar(user.organizationId, file);
-      const { error } = await updateOrganization({ logo_path: url });
-      if (error) throw new Error(error);
+    e.target.value = '';
+    if (!file) return;
+    const { error } = await uploadLogo(file);
+    if (error) {
+      toast.error('Failed to upload logo', { description: error });
+    } else {
       toast.success('Logo updated');
-    } catch (err: unknown) {
-      toast.error('Failed to upload logo', { description: err instanceof Error ? err.message : String(err) });
-    } finally {
-      setIsUploadingAvatar(false);
-      e.target.value = '';
     }
   };
 
@@ -98,7 +78,7 @@ export default function GeneralSettingsPage() {
         </CardHeader>
         <CardContent className="flex items-center gap-4">
           <Avatar className="h-16 w-16">
-            <AvatarImage src={organization?.logo_path ?? ''} />
+            <AvatarImage src={organization?.logoPath ?? ''} />
             <AvatarFallback className="text-lg font-semibold">
               {organization?.name?.split(" ").map((n) => n[0]).join("").toUpperCase()}
             </AvatarFallback>
@@ -108,11 +88,11 @@ export default function GeneralSettingsPage() {
               <Button
                 variant="outline"
                 size="sm"
-                disabled={isUploadingAvatar}
+                isLoading={isUploadingLogo}
                 onClick={() => fileInputRef.current?.click()}
               >
-                <UploadIcon className="h-4 w-4 mr-2" />
-                {isUploadingAvatar ? 'Uploading…' : 'Upload Logo'}
+                {!isUploadingLogo && <UploadIcon className="h-4 w-4" />}
+                Upload Logo
               </Button>
               <input
                 ref={fileInputRef}
@@ -136,16 +116,16 @@ export default function GeneralSettingsPage() {
             <Label htmlFor="org-name">Name</Label>
             <Input
               id="org-name"
-              value={form.name ?? ''}
-              onChange={(e) => handleChange('name', e.target.value)}
+              value={name}
+              onChange={(e) => organization && setDraft({ orgId: organization.id, name: e.target.value })}
               disabled={!isAdmin && !isOwner}
             />
           </div>
           {(isAdmin || isOwner) && (
             <>
               <div className="flex justify-end">
-                <Button onClick={handleSave} disabled={!isDirty || isUpdating}>
-                  {isUpdating ? 'Saving…' : 'Save Changes'}
+                <Button onClick={handleSave} disabled={!isDirty} isLoading={isUpdating}>
+                  Save Changes
                 </Button>
               </div>
             </>

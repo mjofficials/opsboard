@@ -15,8 +15,8 @@ export function ResendVerification({ email }: { email: string }) {
   });
 
   return (
-    <Button type="button" variant="outline" className="w-full h-11" onClick={() => mutate()} disabled={isPending}>
-      {isPending ? "Sending..." : "Send a new link"}
+    <Button type="button" variant="outline" className="w-full h-11" onClick={() => mutate()} isLoading={isPending}>
+      Send a new link
     </Button>
   );
 }

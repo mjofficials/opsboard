@@ -9,16 +9,8 @@ import { Button } from "@/components/ui/button"
 import { toast } from "sonner"
 import { Edit2, Trash2, X } from "lucide-react"
 import { TicketCommentsSection } from "@/features/tickets-comments/components/TicketCommentsSection"
-import {
-  AlertDialog,
-  AlertDialogAction,
-  AlertDialogCancel,
-  AlertDialogContent,
-  AlertDialogFooter,
-  AlertDialogHeader,
-  AlertDialogMedia,
-  AlertDialogTitle,
-} from "@/components/ui/alert-dialog"
+import { ConfirmDialog } from "@/components/common/ConfirmDialog"
+import { Loading } from "@/components/common/Loading"
 
 interface TicketWorkspaceDetailProps {
   ticketId: string
@@ -42,7 +34,7 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
   }, [ticketId])
 
   if (isLoading) {
-    return <div className="p-8 text-center text-muted-foreground animate-pulse">Loading ticket details...</div>
+    return <Loading text="Loading ticket..." />
   }
 
   if (!ticket) {
@@ -127,20 +119,12 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
       </div>
 
       {/* Delete Dialog */}
-      <AlertDialog open={isDeleteDialogOpen} onOpenChange={setIsDeleteDialogOpen}>
-        <AlertDialogContent size="sm">
-          <AlertDialogHeader>
-            <AlertDialogMedia className="bg-destructive/10 text-destructive dark:bg-destructive/20 dark:text-destructive">
-              <Trash2 />
-            </AlertDialogMedia>
-            <AlertDialogTitle>Are you sure you want to delete this ticket?</AlertDialogTitle>
-          </AlertDialogHeader>
-          <AlertDialogFooter>
-            <AlertDialogCancel variant="outline">Cancel</AlertDialogCancel>
-            <AlertDialogAction variant="destructive" onClick={() => handleDelete?.(ticketId)}>Delete</AlertDialogAction>
-          </AlertDialogFooter>
-        </AlertDialogContent>
-      </AlertDialog>
+      <ConfirmDialog
+        open={isDeleteDialogOpen}
+        onOpenChange={setIsDeleteDialogOpen}
+        title="Are you sure you want to delete this ticket?"
+        onConfirm={() => handleDelete(ticketId)}
+      />
     </>
   )
 }

@@ -64,16 +64,21 @@ describe('API access control', () => {
       await call('patch', '/users/u1', { name: 'x' }).expect(403);
     });
 
-    it('asks for confirmation of a changed email, and cancels links sent to the old one', async () => {
+    it('keeps the current email until the new one is confirmed, and only for your own account', async () => {
       signInAs('ADMIN'); target();
-      prisma.user.findUnique.mockImplementation(async ({ where }) => (where.email ? null : {
+      await call('patch', '/users/u1', { email: 'new@example.com' }).expect(403);
+      expect(prisma.user.updateMany).not.toHaveBeenCalled();
+
+      const me = {
         id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0, emailVerifiedAt: new Date(),
         memberships: [{ organizationId: ORG, role: 'ADMIN', organization: { name: 'Org', logoPath: null } }],
-      }));
-      prisma.user.updateMany.mockResolvedValue({ count: 0 });
-      await call('patch', '/users/u1', { email: 'new@example.com' }).expect(200);
-      expect(prisma.user.update.mock.calls[0][0].data).toMatchObject({ email: 'new@example.com', emailVerifiedAt: null, passwordResetHash: null });
-      expect(prisma.user.updateMany.mock.calls[0][0].where).toMatchObject({ email: 'new@example.com', emailVerifiedAt: null });
+      };
+      prisma.user.findUnique.mockImplementation(async ({ where }) => (where.email ? null : me));
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+      const res = await call('patch', '/users/me', { email: 'new@example.com' }).expect(200);
+      expect(res.body.pendingEmail).toBe('new@example.com');
+      expect(prisma.user.updateMany.mock.calls[0][0]).toMatchObject({ where: { id: 'me' }, data: { pendingEmail: 'new@example.com' } });
+      expect(prisma.user.update.mock.calls[0][0].data).toEqual({});
     });
 
     it('changes the role on the membership', async () => {

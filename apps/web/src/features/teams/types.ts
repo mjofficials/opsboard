@@ -3,10 +3,11 @@ export type TeamMemberStatus = 'PENDING' | 'ACCEPTED' | 'EXPIRED' | 'REJECTED';
 export interface TeamMember {
     id: string;
     email: string;
+    userId?: string | null; // empty until the invitation is accepted
     organizationId: string;
     role: string;
     status: TeamMemberStatus;
-    created_at: string;
+    createdAt: string;
 }
 
 /** What the invite page can see before the person has logged in. */

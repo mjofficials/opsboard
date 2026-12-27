@@ -14,15 +14,6 @@ const USER_SELECT = {
   updatedAt: true,
 } as const;
 
-/** A new address must be confirmed, and links sent to the old one must stop working. */
-const UNCONFIRMED_EMAIL = {
-  emailVerifiedAt: null,
-  emailVerificationHash: null,
-  emailVerificationExpiresAt: null,
-  passwordResetHash: null,
-  passwordResetExpiresAt: null,
-} as const;
-
 @Injectable()
 export class UsersService {
   constructor(
@@ -60,7 +51,8 @@ export class UsersService {
     this.assertCanManage(member.role, actor);
 
     // The edit form sends every field, so only act on the ones that really change.
-    const { role, ...account } = updateUserDto;
+    const { role, email, ...account } = updateUserDto;
+    const newEmail = email && email !== member.user?.email ? email : undefined;
     const newRole = role && role !== member.role ? role : undefined;
     const accountChanges = Object.fromEntries(
       Object.entries(account).filter(
@@ -75,23 +67,26 @@ export class UsersService {
       throw new ForbiddenException('Only an owner can make someone an owner');
     }
 
-    if (Object.keys(accountChanges).length > 0) {
-      await this.assertCanEditAccount(id, accountChanges.email, actor);
+    // Whoever controls the address can reset the password, so nobody else may change it
+    if (newEmail && id !== actor.id) {
+      throw new ForbiddenException('Only the person themselves can change their email address');
+    }
+    if (Object.keys(accountChanges).length > 0) await this.assertCanEditAccount(id, actor);
+    if (newEmail) {
+      if (await this.prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } })) {
+        throw new ConflictException('Email already exists');
+      }
+      await this.authService.requestEmailChange(id, newEmail);
     }
 
     // Role belongs to the membership; everything else belongs to the account.
     const [user] = await this.prisma.$transaction([
-      this.prisma.user.update({
-        where: { id },
-        data: { ...accountChanges, ...(accountChanges.email && UNCONFIRMED_EMAIL) },
-        select: USER_SELECT,
-      }),
+      this.prisma.user.update({ where: { id }, data: accountChanges, select: USER_SELECT }),
       ...(newRole
         ? [this.prisma.organizationMember.update({ where: { id: member.id }, data: { role: newRole } })]
         : []),
     ]);
-    if (accountChanges.email) await this.authService.sendEmailVerification(accountChanges.email);
-    return { ...user, role: newRole ?? member.role };
+    return { ...user, role: newRole ?? member.role, pendingEmail: newEmail };
   }
 
   /** Removes the user from the active organization. Their account is kept. */
@@ -118,8 +113,8 @@ export class UsersService {
     return member;
   }
 
-  private async assertCanEditAccount(id: string, newEmail: string | undefined, actor: AuthenticatedUser) {
-    // Name, email and status belong to the account, not to one organization, so an
+  private async assertCanEditAccount(id: string, actor: AuthenticatedUser) {
+    // Name and status belong to the account, not to one organization, so an
     // admin must not change them for someone who also belongs to another organization.
     if (id !== actor.id) {
       const otherMemberships = await this.prisma.organizationMember.count({
@@ -130,10 +125,6 @@ export class UsersService {
           'This user also belongs to another organization, so only their role can be changed here',
         );
       }
-    }
-
-    if (newEmail && await this.prisma.user.findUnique({ where: { email: newEmail }, select: { id: true } })) {
-      throw new ConflictException('Email already exists');
     }
   }
 

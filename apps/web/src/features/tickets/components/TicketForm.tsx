@@ -6,6 +6,7 @@ import { z } from "zod"
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card"
 import { Button } from "@/components/ui/button"
 import { AppForm } from "@/components/form/AppForm"
+import { SubmitButton } from "@/components/form/SubmitButton"
 import { AppInput } from "@/components/form/inputs/AppInput"
 import { AppSelect } from "@/components/form/inputs/AppSelect"
 import { TICKET_PRIORITIES, TICKET_STATUSES } from "../enums"
@@ -137,9 +138,9 @@ export function TicketForm({
                         </Button>
                     )}
                     {!isReadOnly && (
-                        <Button type="submit">
+                        <SubmitButton>
                             {submitText}
-                        </Button>
+                        </SubmitButton>
                     )}
                 </CardFooter>
             </AppForm>

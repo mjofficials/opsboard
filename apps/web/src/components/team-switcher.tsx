@@ -1,12 +1,15 @@
 'use client';
 
-import { ChevronsUpDown } from 'lucide-react';
+import { ChevronsUpDown, Plus } from 'lucide-react';
+import { useState } from 'react';
 
+import { AddOrganizationDialog } from '@/components/add-organization-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
   DropdownMenuItem,
   DropdownMenuLabel,
+  DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import {
@@ -35,6 +38,7 @@ export function TeamSwitcher({
   onTeamChange?: (teamId: string) => void;
 }) {
   const { isMobile } = useSidebar();
+  const [isAddOpen, setIsAddOpen] = useState(false);
 
   if (!activeTeam) {
     return null;
@@ -69,7 +73,7 @@ export function TeamSwitcher({
             side={isMobile ? 'bottom' : 'right'}
             sideOffset={4}
           >
-            <DropdownMenuLabel className="text-xs text-muted-foreground">Teams</DropdownMenuLabel>
+            <DropdownMenuLabel className="text-xs text-muted-foreground">Organizations</DropdownMenuLabel>
             {teams.map((team) => (
               <DropdownMenuItem
                 key={team.id ?? team.name}
@@ -91,15 +95,16 @@ export function TeamSwitcher({
                 {team.name}
               </DropdownMenuItem>
             ))}
-            {/* <DropdownMenuSeparator /> */}
-            {/* <DropdownMenuItem className="gap-2 p-2">
-                            <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
-                                <Plus className="size-4" />
-                            </div>
-                            <div className="font-medium text-muted-foreground">Add team</div>
-                        </DropdownMenuItem> */}
+            <DropdownMenuSeparator />
+            <DropdownMenuItem className="cursor-pointer gap-2 p-2" onClick={() => setIsAddOpen(true)}>
+              <div className="flex size-6 items-center justify-center rounded-md border bg-transparent">
+                <Plus className="size-4" />
+              </div>
+              <span className="text-muted-foreground">Add organization</span>
+            </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
+        <AddOrganizationDialog open={isAddOpen} onOpenChange={setIsAddOpen} />
       </SidebarMenuItem>
     </SidebarMenu>
   );

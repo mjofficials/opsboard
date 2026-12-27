@@ -7,7 +7,7 @@ import { EmailDto } from './dto/email.dto.js';
 import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { LimitAttempts } from './attempt-limit.js';
-import type { Response, Request } from 'express';
+import type { CookieOptions, Response, Request } from 'express';
 import { ApiTags, ApiOperation, ApiResponse } from '@nestjs/swagger';
 import { JwtAuthGuard } from './jwt-auth.guard.js';
 
@@ -30,16 +30,7 @@ export class AuthController {
       return { message: 'Check your email to confirm your address', emailVerificationRequired: true };
     }
     const { access_token, user } = session;
-    
-    const isProd = this.configService.get('NODE_ENV') === 'production';
-    
-    // Set HTTP-Only cookie
-    response.cookie('access_token', access_token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    });
+    response.cookie('access_token', access_token, { ...this.cookieOptions(), maxAge: 24 * 60 * 60 * 1000 }); // 1 day
 
     return { message: 'Registered successfully', user };
   }
@@ -54,16 +45,7 @@ export class AuthController {
   @ApiResponse({ status: 429, description: 'Too many attempts.' })
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) response: Response) {
     const { access_token, user } = await this.authService.login(loginDto);
-    
-    const isProd = this.configService.get('NODE_ENV') === 'production';
-    
-    // Set HTTP-Only cookie
-    response.cookie('access_token', access_token, {
-      httpOnly: true,
-      secure: isProd,
-      sameSite: isProd ? 'none' : 'lax',
-      maxAge: 24 * 60 * 60 * 1000, // 1 day
-    });
+    response.cookie('access_token', access_token, { ...this.cookieOptions(), maxAge: 24 * 60 * 60 * 1000 }); // 1 day
 
     return { message: 'Logged in successfully', user };
   }
@@ -128,7 +110,13 @@ export class AuthController {
   @ApiOperation({ summary: 'Log out and clear cookie' })
   @ApiResponse({ status: 200, description: 'Logged out successfully.' })
   async logout(@Res({ passthrough: true }) response: Response) {
-    response.clearCookie('access_token');
+    response.clearCookie('access_token', this.cookieOptions());
     return { message: 'Logged out successfully' };
+  }
+
+  /** Clearing the cookie needs the same options as setting it, or browsers may keep it. */
+  private cookieOptions(): CookieOptions {
+    const isProd = this.configService.get('NODE_ENV') === 'production';
+    return { httpOnly: true, secure: isProd, sameSite: isProd ? 'none' : 'lax' };
   }
 }

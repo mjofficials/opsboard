@@ -80,8 +80,8 @@ export default function LoginPage() {
           </div>
         </CardContent>
         <CardFooter className="flex flex-col space-y-4">
-          <Button type="submit" className="w-full text-md h-11" disabled={isLoading}>
-            {isLoading ? "Signing in..." : "Sign in"}
+          <Button type="submit" className="w-full text-md h-11" isLoading={isLoading}>
+            Sign in
           </Button>
           {unconfirmedEmail && <ResendVerification email={unconfirmedEmail} />}
           <div className="text-center text-sm">

@@ -2,7 +2,7 @@ import Link from "next/link"
 
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card"
 import { TICKET_PRIORITY_CLASSES } from "@/features/tickets/enums"
-import { toTitleCase } from "@/lib/utils"
+import { formatDate, toTitleCase } from "@/lib/utils"
 import type { DashboardTicket } from "../types"
 
 interface TicketListProps {
@@ -42,7 +42,7 @@ export function TicketList({ title, description, emptyText, tickets, showAssigne
                       {ticket.project.name} · {toTitleCase(ticket.status)}
                       {showAssignee && ` · ${ticket.assignee?.name ?? "Unassigned"}`}
                     </span>
-                    <span className="shrink-0">{new Date(ticket.updatedAt).toLocaleDateString()}</span>
+                    <span className="shrink-0">{formatDate(ticket.updatedAt)}</span>
                   </div>
                 </Link>
               </li>

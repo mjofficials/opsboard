@@ -13,6 +13,7 @@ import {
 import { Skeleton } from "@/components/ui/skeleton"
 
 import { useUsers, useUser } from "@/features/users/hooks/useUsers"
+import { useAuthStore } from "@/store/useAuthStore"
 import { UserStatus } from "@/features/users/types"
 import { UserForm, UserFormValues } from "./UserForm"
 
@@ -67,6 +68,7 @@ export function UserSheet({
   mode = "view",
 }: UserSheetProps) {
   const { editUser } = useUsers()
+  const isSelf = useAuthStore((state) => state.user?.id === userId)
   const [isPending, setIsPending] = useState(false)
 
   const {
@@ -96,14 +98,16 @@ export function UserSheet({
     setIsPending(true)
     const { error } = await editUser(userId, {
       name: data.name,
-      email: data.email,
-      role: data.role,
-      status: data.status as UserStatus,
+      ...(isSelf ? { email: data.email } : { role: data.role, status: data.status as UserStatus }),
     })
     setIsPending(false)
 
     if (!error) {
-      toast.success("User updated successfully")
+      if (isSelf && data.email !== user?.email) {
+        toast.success("Check your email", { description: `Open the link we sent to ${data.email} to start using it.` })
+      } else {
+        toast.success("User updated successfully")
+      }
       onOpenChange(false)
     } else {
       toast.error(error || "Failed to update user")
@@ -142,6 +146,7 @@ export function UserSheet({
               description=""
               submitText={submitText}
               isReadOnly={isView}
+              isSelf={isSelf}
             />
           )}
         </div>

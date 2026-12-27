@@ -12,7 +12,7 @@ export const ticketCommentsService = {
         return data;
     },
 
-    async createTicketComment(ticketComment: Omit<TicketComment, 'id' | 'created_at' | 'updated_at'>) {
+    async createTicketComment(ticketComment: Omit<TicketComment, 'id' | 'createdAt' | 'updatedAt'>) {
         const { data } = await apiClient.post<TicketComment>('/ticket-comments', ticketComment);
         return data;
     },

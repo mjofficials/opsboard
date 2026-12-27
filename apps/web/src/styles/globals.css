@@ -154,3 +154,18 @@
 .animate-loader-shimmer {
   animation: loader-shimmer 4s linear infinite;
 }
+
+/* Waits a moment before showing, so quick calls don't flash */
+@keyframes api-progress {
+  from {
+    transform: translateX(-100%);
+  }
+  to {
+    transform: translateX(300%);
+  }
+}
+
+.animate-api-progress {
+  transform: translateX(-100%);
+  animation: api-progress 1.2s ease-in-out 200ms infinite;
+}

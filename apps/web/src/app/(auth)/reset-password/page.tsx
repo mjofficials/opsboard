@@ -76,8 +76,8 @@ function ResetPasswordContent() {
           <AppInput name="confirmPassword" label="Repeat new password" type="password" autoComplete="new-password" disabled={isPending} />
         </CardContent>
         <CardFooter className="mt-4 flex flex-col space-y-4">
-          <Button type="submit" className="w-full h-11" disabled={isPending}>
-            {isPending ? "Saving..." : "Change password"}
+          <Button type="submit" className="w-full h-11" isLoading={isPending}>
+            Change password
           </Button>
           <Link href="/forgot-password" className="text-sm font-semibold text-primary hover:underline">Request a new link</Link>
         </CardFooter>

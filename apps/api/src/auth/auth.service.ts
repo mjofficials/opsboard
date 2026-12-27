@@ -1,6 +1,7 @@
 import { BadRequestException, ForbiddenException, Injectable, UnauthorizedException, ConflictException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { JwtService } from '@nestjs/jwt';
+import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { EmailService } from '../email/email.service.js';
@@ -144,6 +145,7 @@ export class AuthService {
         ],
       },
       data: {
+        pendingEmail: null, // this link confirms the current address
         emailVerificationHash: hashToken(token),
         emailVerificationExpiresAt: new Date(now + VERIFICATION_LINK_LIFETIME),
       },
@@ -159,13 +161,72 @@ export class AuthService {
     );
   }
 
-  async verifyEmail(token: string) {
+  /** Sends a link to a new address. The current address stays in use until the link is opened. */
+  async requestEmailChange(userId: string, newEmail: string) {
+    const token = randomBytes(32).toString('hex');
+    const now = Date.now();
     const { count } = await this.prisma.user.updateMany({
-      where: { emailVerificationHash: hashToken(token), emailVerificationExpiresAt: { gt: new Date() } },
-      data: { emailVerifiedAt: new Date(), emailVerificationHash: null, emailVerificationExpiresAt: null },
+      where: {
+        id: userId,
+        OR: [
+          { emailVerificationExpiresAt: null },
+          { emailVerificationExpiresAt: { lt: new Date(now + VERIFICATION_LINK_LIFETIME - MINUTE) } },
+        ],
+      },
+      data: {
+        pendingEmail: newEmail,
+        emailVerificationHash: hashToken(token),
+        emailVerificationExpiresAt: new Date(now + VERIFICATION_LINK_LIFETIME),
+      },
     });
-    if (count === 0) {
-      throw new BadRequestException('This link is invalid or has expired. If you already confirmed your email, just sign in.');
+    if (count === 0) throw new BadRequestException('A link was just sent. Please wait a minute before asking for another.');
+
+    await this.emailService.sendLink(
+      newEmail,
+      'Confirm your new email for Opsboard',
+      'Please confirm this address to use it for your Opsboard account. Until then, your old address stays in use. The link expires in 24 hours. If you did not ask for this, you can ignore this email.',
+      { label: 'Confirm my new email', url: this.emailService.webUrl(`/verify-email?token=${token}`) },
+    );
+  }
+
+  async verifyEmail(token: string) {
+    const invalidLink = new BadRequestException('This link is invalid or has expired. If you already confirmed your email, just sign in.');
+    const emailVerificationHash = hashToken(token);
+    const user = await this.prisma.user.findFirst({
+      where: { emailVerificationHash, emailVerificationExpiresAt: { gt: new Date() } },
+      select: { id: true, pendingEmail: true, memberships: { select: { organizationId: true } } },
+    });
+    if (!user) throw invalidLink;
+
+    const { id, pendingEmail } = user;
+    const confirmed = {
+      emailVerifiedAt: new Date(), pendingEmail: null, emailVerificationHash: null, emailVerificationExpiresAt: null,
+    };
+    // Matching the hash again means that the link only works once
+    const where = { id, emailVerificationHash };
+    try {
+      if (!pendingEmail) {
+        await this.prisma.user.update({ where, data: confirmed, select: { id: true } });
+        return;
+      }
+      await this.prisma.$transaction([
+        this.prisma.user.update({
+          where,
+          // Reset links sent to the old address must stop working
+          data: { ...confirmed, email: pendingEmail, passwordResetHash: null, passwordResetExpiresAt: null },
+          select: { id: true },
+        }),
+        // Unanswered invites to the new address, from organizations this person is already in
+        this.prisma.organizationMember.deleteMany({
+          where: { email: pendingEmail, userId: null, organizationId: { in: user.memberships.map(m => m.organizationId) } },
+        }),
+        this.prisma.organizationMember.updateMany({ where: { userId: id }, data: { email: pendingEmail } }),
+      ]);
+    } catch (error) {
+      const code = error instanceof Prisma.PrismaClientKnownRequestError ? error.code : undefined;
+      if (code === 'P2025') throw invalidLink; // used by another request in the meantime
+      if (code === 'P2002') throw new ConflictException('Another account already uses this email address');
+      throw error;
     }
   }
 
@@ -206,6 +267,10 @@ export class AuthService {
         emailVerifiedAt: new Date(), // the link proves the address too
         passwordResetHash: null,
         passwordResetExpiresAt: null,
+        // Also cancels a change of address, in case someone else asked for it
+        pendingEmail: null,
+        emailVerificationHash: null,
+        emailVerificationExpiresAt: null,
         sessionVersion: { increment: 1 },
       },
     });

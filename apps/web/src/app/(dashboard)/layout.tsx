@@ -3,6 +3,7 @@
 import { useEffect, useRef } from "react"
 
 import { AppSidebar } from "@/components/app-sidebar"
+import { ApiProgressBar } from "@/components/common/ApiProgressBar"
 import { NavUser } from "@/components/nav-user"
 import { Button } from "@/components/ui/button"
 import {
@@ -47,7 +48,6 @@ export default function Page({ children }: { children: React.ReactNode }) {
     if (typeof window !== 'undefined' && !initialRedirectDone.current) {
       initialRedirectDone.current = true;
       const storedPage = localStorage.getItem('lastVisitedPage');
-      console.log({ storedPage, pathname });
       if (storedPage && storedPage !== pathname) {
         router.replace(storedPage);
         return;
@@ -70,12 +70,13 @@ export default function Page({ children }: { children: React.ReactNode }) {
   }
 
   // Render nothing while auth is resolving or a redirect is pending
-  if (isLoading || !isInitialized || !user || !user?.organizationId) {
+  if (!isInitialized || !user || !user?.organizationId) {
     return null;
   }
 
   return (
     <SidebarProvider>
+      <ApiProgressBar />
       <AppSidebar />
       <SidebarInset>
         <header className="sticky top-0 flex items-center justify-between h-16 shrink-0 items-center gap-2 transition-[width,height] ease-linear group-has-data-[collapsible=icon]/sidebar-wrapper:h-12 px-4">
@@ -105,7 +106,7 @@ export default function Page({ children }: { children: React.ReactNode }) {
               </DropdownMenuContent>
             </DropdownMenu>
             {/* Logout Button */}
-            <Button variant="outline" size="sm" className="rounded-full" onClick={() => handleLogout()}>Logout</Button>
+            <Button variant="outline" size="sm" className="rounded-full" onClick={() => handleLogout()} isLoading={isLoading}>Logout</Button>
             {/* User */}
             <NavUser user={{
               name: user?.name || "User",
