@@ -218,6 +218,34 @@ describe('API access control', () => {
     });
   });
 
+  describe('active organization', () => {
+    beforeEach(() => prisma.user.findUnique.mockResolvedValue({
+      id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE',
+      memberships: [
+        { organizationId: ORG, role: 'OWNER', organization: { name: 'A', logoPath: null } },
+        { organizationId: OTHER_ORG, role: 'VIEWER', organization: { name: 'B', logoPath: null } },
+      ],
+    }));
+
+    it('uses the data and role of the selected organization', async () => {
+      await call('get', '/projects').set('x-tenant-id', OTHER_ORG).expect(200);
+      expect(prisma.project.findMany.mock.calls[0][0].where).toEqual({ organizationId: OTHER_ORG });
+      await call('post', '/projects', { name: 'n', organizationId: OTHER_ORG }).set('x-tenant-id', OTHER_ORG).expect(403);
+      await call('post', '/projects', { name: 'n', organizationId: ORG }).set('x-tenant-id', ORG).expect(201);
+    });
+
+    it('defaults to the first organization', async () => {
+      await call('get', '/projects').expect(200);
+      expect(prisma.project.findMany.mock.calls[0][0].where).toEqual({ organizationId: ORG });
+    });
+
+    it('rejects an organization the user does not belong to', async () => {
+      await call('get', '/projects').set('x-tenant-id', TICKET).expect(403);
+      await call('get', '/users').set('x-tenant-id', TICKET).expect(403);
+      expect(prisma.project.findMany).not.toHaveBeenCalled();
+    });
+  });
+
   describe('inactive accounts', () => {
     it.each(['SUSPENDED', 'INACTIVE'])('%s users cannot log in or use a session', async status => {
       signInAs('OWNER', status);

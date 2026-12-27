@@ -1,4 +1,4 @@
-import { Injectable, UnauthorizedException } from '@nestjs/common';
+import { ForbiddenException, Injectable, UnauthorizedException } from '@nestjs/common';
 import { ConfigService } from '@nestjs/config';
 import { PassportStrategy } from '@nestjs/passport';
 import { ExtractJwt, Strategy } from 'passport-jwt';
@@ -23,17 +23,19 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       ]),
       ignoreExpiration: false,
       secretOrKey: configService.get<string>('JWT_SECRET') || 'super-secret',
+      passReqToCallback: true,
     });
   }
 
-  async validate(payload: any) {
+  async validate(request: Request, payload: any) {
     const user = await this.prisma.user.findUnique({
       where: { id: payload.sub },
       include: { 
         memberships: {
           include: {
             organization: true
-          }
+          },
+          orderBy: { createdAt: 'asc' }
         }
       }
     });
@@ -42,14 +44,22 @@ export class JwtStrategy extends PassportStrategy(Strategy) {
       throw new UnauthorizedException();
     }
     
-    const primaryMembership = user.memberships[0];
+    // The web app sends the organization selected in the sidebar. Falling back to
+    // another organization when it is not valid could write data to the wrong one.
+    const requestedOrgId = request.headers['x-tenant-id'];
+    const activeMembership = requestedOrgId
+      ? user.memberships.find(membership => membership.organizationId === requestedOrgId)
+      : user.memberships[0];
+    if (requestedOrgId && !activeMembership) {
+      throw new ForbiddenException('You are not a member of this organization');
+    }
 
     return {
       id: user.id,
       email: user.email,
       name: user.name,
-      role: primaryMembership?.role,
-      organizationId: primaryMembership?.organizationId,
+      role: activeMembership?.role,
+      organizationId: activeMembership?.organizationId,
       organizations: user.memberships.map(membership => ({
         organizationId: membership.organizationId,
         role: membership.role,

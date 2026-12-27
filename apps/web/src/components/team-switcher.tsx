@@ -72,7 +72,7 @@ export function TeamSwitcher({
             <DropdownMenuLabel className="text-xs text-muted-foreground">Teams</DropdownMenuLabel>
             {teams.map((team) => (
               <DropdownMenuItem
-                key={team.name}
+                key={team.id ?? team.name}
                 onClick={() => {
                   if (onTeamChange && team.id) {
                     onTeamChange(team.id);

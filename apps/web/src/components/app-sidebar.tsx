@@ -1,7 +1,8 @@
 'use client';
 
 import { Folder, LayoutDashboard, Settings2, User, Users } from 'lucide-react';
-import { usePathname } from 'next/navigation';
+import { useQueryClient } from '@tanstack/react-query';
+import { usePathname, useRouter } from 'next/navigation';
 import * as React from 'react';
 
 import { NavMain } from '@/components/nav-main';
@@ -43,6 +44,8 @@ import { useAuthStore } from '@/store/useAuthStore';
 
 export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   const pathname = usePathname();
+  const router = useRouter();
+  const queryClient = useQueryClient();
   const { user, setActiveOrganization } = useAuthStore();
 
   const userTeams = React.useMemo(() => {
@@ -66,7 +69,20 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
   }, [user?.organizationId, userTeams]);
 
   const handleTeamChange = (teamId: string) => {
+    if (teamId === user?.organizationId) return;
     setActiveOrganization(teamId);
+
+    // Leave pages that don't exist, or aren't allowed, in the new organization
+    const role = userTeams.find((t) => t.id === teamId)?.role;
+    const isAdminOrOwner = role === 'ADMIN' || role === 'OWNER';
+    if (pathname.startsWith('/projects/')) {
+      router.push('/projects');
+    } else if (!isAdminOrOwner && ['/users', '/teams', '/settings/billing', '/settings/danger-zone'].some((path) => pathname.startsWith(path))) {
+      router.push('/dashboard');
+    }
+
+    // Drop everything cached for the previous organization and reload what is on screen
+    queryClient.resetQueries();
   };
 
   return (

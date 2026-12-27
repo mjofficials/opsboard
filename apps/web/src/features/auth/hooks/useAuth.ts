@@ -77,8 +77,19 @@ export const useAuth = () => {
       setAuthError(error.message);
       return { error };
     }
-    // Update user locally
-    setAuthSession({ session: null, user: { ...user, organizationId: data.id } as NonNullable<typeof user> });
+    // Update user locally. The API makes the creator the owner.
+    setAuthSession({
+      session: null,
+      user: {
+        ...user,
+        organizationId: data.id,
+        role: 'OWNER',
+        organizations: [
+          ...(user.organizations ?? []),
+          { organizationId: data.id, role: 'OWNER', organizations: { name: data.name, logo_path: data.logoPath } },
+        ],
+      },
+    });
     return { data };
   };
 

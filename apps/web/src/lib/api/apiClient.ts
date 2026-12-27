@@ -1,4 +1,5 @@
 import axios from 'axios';
+import { useAuthStore } from '@/store/useAuthStore';
 
 export const apiClient = axios.create({
   baseURL: process.env.NEXT_PUBLIC_API_URL || 'http://localhost:4000/api/v1',
@@ -6,6 +7,16 @@ export const apiClient = axios.create({
   headers: {
     'Content-Type': 'application/json',
   },
+});
+
+// Tell the API which organization is selected. Auth routes are not tied to one, and
+// must keep working if the user has been removed from the selected organization.
+apiClient.interceptors.request.use((config) => {
+  const activeOrgId = useAuthStore.getState().user?.organizationId;
+  if (activeOrgId && !config.url?.startsWith('/auth/')) {
+    config.headers.set('x-tenant-id', activeOrgId);
+  }
+  return config;
 });
 
 // We can add interceptors here to handle global errors (like 401 for token expiry)

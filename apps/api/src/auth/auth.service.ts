@@ -31,7 +31,8 @@ export class AuthService {
       },
       include: {
         memberships: {
-          include: { organization: true }
+          include: { organization: true },
+          orderBy: { createdAt: 'asc' }
         }
       }
     } as any);
@@ -62,7 +63,8 @@ export class AuthService {
       where: { email: loginDto.email },
       include: {
         memberships: {
-          include: { organization: true }
+          include: { organization: true },
+          orderBy: { createdAt: 'asc' }
         }
       }
     } as any);
