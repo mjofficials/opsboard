@@ -1,63 +1,21 @@
-import { INestApplication, ValidationPipe } from '@nestjs/common';
-import { JwtService } from '@nestjs/jwt';
-import { Test } from '@nestjs/testing';
 import * as bcrypt from 'bcrypt';
-import cookieParser from 'cookie-parser';
 import request from 'supertest';
-import { PrismaService } from './prisma/prisma.service.js';
+import { createTestApp, ORG, type TestApp } from '../test/test-app.js';
 
-// Set before AppModule is imported, and take priority over .env, so these tests
-// never touch the real database, storage or email service.
-Object.assign(process.env, {
-  DATABASE_URL: 'postgresql://unused',
-  JWT_SECRET: 'test-secret',
-  SUPABASE_URL: 'http://localhost:1',
-  SUPABASE_KEY: 'unused',
-  RESEND_API_KEY: '',
-});
-
-const ORG = '11111111-1111-4111-8111-111111111111';
 const OTHER_ORG = '22222222-2222-4222-8222-222222222222';
 const TICKET = '33333333-3333-4333-8333-333333333333';
 
-const model = () => ({
-  findUnique: vi.fn(), findFirst: vi.fn(), findMany: vi.fn().mockResolvedValue([]), count: vi.fn().mockResolvedValue(0),
-  groupBy: vi.fn().mockResolvedValue([]), create: vi.fn().mockResolvedValue({}), update: vi.fn().mockResolvedValue({}), updateMany: vi.fn().mockResolvedValue({}), delete: vi.fn().mockResolvedValue({}),
-});
-
 describe('API access control', () => {
-  let app: INestApplication;
-  let prisma: Record<'user' | 'organization' | 'organizationMember' | 'project' | 'ticket' | 'ticketComment', ReturnType<typeof model>> & { $transaction: unknown };
-  let cookie: string;
+  let app: TestApp['app'];
+  let prisma: TestApp['prisma'];
+  let signInAs: TestApp['signInAs'];
+  let call: TestApp['call'];
 
   beforeEach(async () => {
-    prisma = {
-      $transaction: vi.fn(ops => Promise.all(ops)),
-      user: model(), organization: model(), organizationMember: model(),
-      project: model(), ticket: model(), ticketComment: model(),
-    };
-    const { AppModule } = await import('./app.module.js');
-    const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
-      .overrideProvider(PrismaService).useValue(prisma)
-      .compile();
-    app = moduleRef.createNestApplication();
-    app.use(cookieParser());
-    app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
-    await app.init();
-    const token = new JwtService({ secret: 'test-secret' }).sign({ sub: 'me' });
-    cookie = `access_token=${token}`;
+    ({ app, prisma, signInAs, call } = await createTestApp());
   });
 
   afterEach(() => app.close());
-
-  const signInAs = (role: string | null, status = 'ACTIVE') =>
-    prisma.user.findUnique.mockResolvedValue({
-      id: 'me', email: 'me@example.com', name: 'Me', status,
-      memberships: role ? [{ organizationId: ORG, role, organization: { name: 'Org', logoPath: null } }] : [],
-    });
-
-  const call = (method: 'get' | 'post' | 'patch' | 'delete', path: string, body?: object) =>
-    request(app.getHttpServer())[method](path).set('Cookie', cookie).send(body);
 
   describe('users without an organization', () => {
     beforeEach(() => signInAs(null));
