@@ -51,7 +51,7 @@ export function ProjectForm({
   const assigneeOptions = useAssigneeOptions(currentAssignee);
 
   return (
-    <Card className="border-0 shadow-sm dark:border-zinc-800 sm:border">
+    <Card className="border-0 shadow-sm sm:border">
       <CardHeader>
         <CardTitle>{title}</CardTitle>
         <CardDescription>{description}</CardDescription>

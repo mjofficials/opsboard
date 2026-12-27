@@ -37,7 +37,7 @@ function InviteCard({ description, error, children }: {
   children?: React.ReactNode;
 }) {
   return (
-    <Card className="w-full border-0 shadow-xl dark:border-zinc-800 sm:border">
+    <Card className="w-full shadow-glass">
       <CardHeader className="space-y-1">
         <CardTitle className="text-2xl font-bold tracking-tight text-center">Accept Invitation</CardTitle>
         <CardDescription className="text-center">{description}</CardDescription>

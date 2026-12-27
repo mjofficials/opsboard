@@ -71,7 +71,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
         {/* Split Pane */}
         <div className="flex flex-1 overflow-hidden pt-4 gap-6">
           {/* Left Pane: Ticket List */}
-          <div className="w-1/3 flex flex-col border rounded-lg bg-card shadow-sm overflow-hidden shrink-0">
+          <div className="w-1/3 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden shrink-0">
             <div className="p-4 border-b bg-muted/30 font-medium flex items-center justify-between">
               <span>Issues ({projectTickets.length})</span>
               {!isViewer && (
@@ -92,7 +92,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
                       onClick={() => router.push(`/projects/${projectId}?ticketId=${ticket.id}`)}
                       className={`w-full text-left p-3 rounded-md transition-colors border cursor-pointer ${isSelected
                         ? "bg-primary/10 border-primary/30 ring-1 ring-primary/20"
-                        : "bg-background border-transparent hover:border-border hover:bg-muted/50"
+                        : "border-transparent hover:border-border hover:bg-muted/50"
                         }`}
                     >
                       <div className="flex justify-between items-start gap-2 mb-2">
@@ -114,7 +114,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
           </div>
 
           {/* Right Pane: Ticket Detail & Comments */}
-          <div className="flex-1 flex flex-col border rounded-lg bg-card shadow-sm overflow-hidden">
+          <div className="flex-1 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden">
             {ticketId ? (
               <TicketWorkspaceDetail ticketId={ticketId} />
             ) : (

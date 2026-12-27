@@ -114,7 +114,7 @@ export function AppTable<TData, TValue>({
         title="Are you sure you want to delete this item?"
         onConfirm={async () => { if (itemToDelete) await handleDelete?.(itemToDelete) }}
       />
-      <div className="rounded-md border bg-card">
+      <div className="rounded-xl border bg-card shadow-glass overflow-hidden">
         <Table>
           <TableHeader>
             {table.getHeaderGroups().map((headerGroup) => (

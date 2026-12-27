@@ -29,8 +29,8 @@ export interface TicketSheetProps {
 }
 
 const STATUS_CLASSES: Record<string, string> = {
-    ACTIVE: "bg-green-100 text-green-800 hover:bg-green-100",
-    INACTIVE: "bg-slate-100 text-slate-800 hover:bg-slate-100",
+    ACTIVE: "bg-green-100 text-green-800 hover:bg-green-100 dark:bg-green-900/60 dark:text-green-200",
+    INACTIVE: "bg-muted text-muted-foreground hover:bg-muted",
 }
 
 function TicketFormSkeleton() {

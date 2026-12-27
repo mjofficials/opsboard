@@ -53,8 +53,8 @@ export function TeamSwitcher({
               size="lg"
               className="data-[state=open]:bg-sidebar-accent data-[state=open]:text-sidebar-accent-foreground"
             >
-              <div className="flex aspect-square size-8 items-center justify-center rounded-lg bg-sidebar-primary text-sidebar-primary-foreground">
-                <Avatar>
+              <div className="flex aspect-square size-8 items-center justify-center rounded-lg text-sidebar-primary-foreground">
+                <Avatar className="border-[1px] border-primary">
                   <AvatarImage src={activeTeam.logo} />
                   <AvatarFallback className="text-lg font-semibold">
                     {activeTeam?.name?.split(" ").map((n) => n[0]).join("").toUpperCase()}

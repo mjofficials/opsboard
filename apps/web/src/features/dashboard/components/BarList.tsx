@@ -28,7 +28,7 @@ export function BarList({ title, description, emptyText, items }: BarListProps) 
                 {/* The right padding leaves room for the value beside the longest bar */}
                 <div className="flex-1 border-l pr-12">
                   <div className="relative h-5" style={{ width: `${(count / max) * 100}%` }}>
-                    <div className="h-full rounded-r-[4px] bg-violet-600 dark:bg-violet-500" />
+                    <div className="h-full rounded-r-[4px] bg-primary" />
                     <span className="absolute top-0 left-full pl-2 font-medium tabular-nums">{count.toLocaleString()}</span>
                   </div>
                 </div>
