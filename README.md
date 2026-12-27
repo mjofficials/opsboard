@@ -83,10 +83,12 @@ To run the main ones yourself:
 ```bash
 npm run lint
 npm test -w api
+npm test -w @opsboard/web
 npm run build
 ```
 
-The API tests use a fake database, so they never touch your data.
+The API tests use a fake database, and the web tests a fake API, so they never touch your data.
+The web tests are in `apps/web/src/test`.
 
 ## Deployment
 

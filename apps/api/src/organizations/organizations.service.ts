@@ -22,7 +22,8 @@ export class OrganizationsService {
     const supabaseKey = this.configService.get<string>('SUPABASE_KEY') || '';
     
     if (supabaseUrl && supabaseKey) {
-      this.supabase = createClient(supabaseUrl, supabaseKey, {
+      // Only the origin: with a path such as /rest/v1, uploads would go to the wrong service
+      this.supabase = createClient(new URL(supabaseUrl).origin, supabaseKey, {
         auth: {
           persistSession: false, // best practice for server-side
         },

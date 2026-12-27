@@ -75,5 +75,7 @@ jobs:
         working-directory: .
       - name: Lint
         run: npm run lint
+      - name: Tests
+        run: npm test
       - name: Build, including type check
         run: npm run build
