@@ -68,7 +68,7 @@ export default function TeamsPage() {
     if (!error) {
       toast.success('Team member invited successfully');
     } else {
-      toast.error('Failed to invite team member');
+      toast.error('Failed to invite team member', { description: error });
     }
     setIsOpen(false);
   };

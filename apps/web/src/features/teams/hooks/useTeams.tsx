@@ -1,4 +1,5 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
+import { getApiErrorMessage } from '@/lib/api/getApiErrorMessage';
 import { teamService } from '../services/teamService';
 import { TeamMember } from '../types';
 type TeamFilters = {
@@ -51,7 +52,7 @@ export const useTeams = (filters?: TeamFilters) => {
             await addMutation.mutateAsync(teamMemberData);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 

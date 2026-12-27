@@ -9,6 +9,14 @@ export interface TeamMember {
     created_at: string;
 }
 
+/** What the invite page can see before the person has logged in. */
+export interface Invite {
+    email: string;
+    role: string;
+    organizationName: string;
+    hasAccount: boolean;
+}
+
 export interface TeamMembersState {
     items: TeamMember[];
     status: 'idle' | 'loading' | 'succeeded' | 'failed';

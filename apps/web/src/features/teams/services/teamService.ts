@@ -1,5 +1,5 @@
 import { apiClient } from '@/lib/api/apiClient';
-import { TeamMember } from '../types';
+import { Invite, TeamMember } from '../types';
 
 export const teamService = {
   async getTeamMembers(params?: { status?: string; role?: string }) {
@@ -14,6 +14,11 @@ export const teamService = {
 
   async acceptTeamMember(id: string) {
     const { data } = await apiClient.post<TeamMember>(`/teams/${id}/accept`);
+    return data;
+  },
+
+  async getInvite(token: string) {
+    const { data } = await apiClient.get<Invite>(`/invites/${encodeURIComponent(token)}`);
     return data;
   },
 

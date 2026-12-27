@@ -230,6 +230,37 @@ describe('API access control', () => {
       await call('post', '/teams/i/accept').expect(201);
     });
 
+    it('shows an invite to anyone holding its token, but only while pending', async () => {
+      const get = () => request(app.getHttpServer()).get('/invites/tok');
+      const invite = { email: 'Me@example.com', role: 'MEMBER', status: 'PENDING', organization: { name: 'Org' } };
+      prisma.organizationMember.findUnique.mockResolvedValue(invite);
+      prisma.user.findFirst.mockResolvedValue({ email: 'me@example.com' });
+      const res = await get().expect(200);
+      expect(res.body).toEqual({ email: 'me@example.com', role: 'MEMBER', organizationName: 'Org', hasAccount: true });
+      prisma.organizationMember.findUnique.mockResolvedValue({ ...invite, email: 'a_b@example.com' });
+      await get().expect(200);
+      expect(prisma.user.findFirst.mock.lastCall?.[0].where.email.equals).toBe('a\\_b@example.com');
+      prisma.organizationMember.findUnique.mockResolvedValue({ ...invite, status: 'ACCEPTED' });
+      await get().expect(404);
+      prisma.organizationMember.findUnique.mockResolvedValue(null);
+      await get().expect(404);
+    });
+
+    it('can be sent again after a rejection, but not while pending or accepted', async () => {
+      signInAs('ADMIN');
+      const send = () => call('post', '/teams', { email: 'a@example.com', role: 'MEMBER' });
+      for (const status of ['PENDING', 'ACCEPTED']) {
+        prisma.organizationMember.findFirst.mockResolvedValue({ id: 'i', status });
+        await send().expect(409);
+      }
+      prisma.organizationMember.findFirst.mockResolvedValue({ id: 'i', status: 'REJECTED' });
+      await send().expect(201);
+      expect(prisma.organizationMember.create).not.toHaveBeenCalled();
+      expect(prisma.organizationMember.update.mock.calls[0][0]).toMatchObject({
+        where: { id: 'i' }, data: { status: 'PENDING', userId: null, inviteToken: expect.any(String) },
+      });
+    });
+
     it('cannot remove members of other organizations', async () => {
       signInAs('OWNER'); prisma.organizationMember.findFirst.mockResolvedValue(null);
       await call('delete', '/teams/i').expect(404);
