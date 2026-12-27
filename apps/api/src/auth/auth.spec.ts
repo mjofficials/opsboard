@@ -19,25 +19,60 @@ describe('Authentication', () => {
 
   const post = (path: string, body?: object) => request(app.getHttpServer()).post(path).send(body);
   const account = async () => ({
-    id: 'u1', email: EMAIL, name: 'New', status: 'ACTIVE', sessionVersion: 0, password: await bcrypt.hash(PASSWORD, 4),
+    id: 'u1', email: EMAIL, name: 'New', status: 'ACTIVE', sessionVersion: 0, emailVerifiedAt: new Date() as Date | null, password: await bcrypt.hash(PASSWORD, 4),
     memberships: [{ organizationId: ORG, role: 'OWNER', organization: { name: 'Org', logoPath: null } }],
   });
 
   describe('sign-up', () => {
     const signUp = { email: EMAIL, password: PASSWORD, name: 'New' };
 
-    it('stores a hashed password and starts a session', async () => {
+    beforeEach(async () => {
       prisma.user.create.mockResolvedValue({ ...(await account()), memberships: [] });
+      prisma.user.updateMany.mockResolvedValue({ count: 1 });
+    });
+
+    it('stores a hashed password, and sends a link instead of starting a session', async () => {
+      const sendLink = vi.spyOn(app.get(EmailService), 'sendLink').mockResolvedValue();
       const res = await post('/auth/register', signUp).expect(201);
 
       const { data } = prisma.user.create.mock.calls[0][0];
-      expect(data).toMatchObject({ email: EMAIL, name: 'New' });
+      expect(data).toMatchObject({ email: EMAIL, name: 'New', emailVerifiedAt: null });
       expect(data.password).not.toBe(PASSWORD);
       expect(await bcrypt.compare(PASSWORD, data.password)).toBe(true);
 
+      expect(res.headers['set-cookie']).toBeUndefined();
+      expect(res.body).toEqual({ message: expect.any(String), emailVerificationRequired: true });
+
+      const token = new URL(sendLink.mock.calls[0][3].url).searchParams.get('token')!;
+      const stored = prisma.user.updateMany.mock.calls[0][0].data.emailVerificationHash;
+      expect(stored).not.toBe(token);
+      await post('/auth/verify-email', { token }).expect(200);
+      expect(prisma.user.updateMany.mock.lastCall?.[0]).toEqual({
+        where: { emailVerificationHash: stored, emailVerificationExpiresAt: { gt: expect.any(Date) } },
+        data: { emailVerifiedAt: expect.any(Date), emailVerificationHash: null, emailVerificationExpiresAt: null },
+      });
+    });
+
+    it('starts a session right away for someone using an invite sent to that address', async () => {
+      const invite = (email: string, status: string) => prisma.organizationMember.findUnique.mockResolvedValue({ email, status });
+      const body = { ...signUp, inviteToken: 'tok' };
+      invite('New@example.com', 'PENDING');
+      const res = await post('/auth/register', body).expect(201);
       expect(res.headers['set-cookie'][0]).toMatch(/^access_token=.+; HttpOnly/);
-      expect(res.body.user).toMatchObject({ id: 'u1', email: EMAIL, organizations: [] });
+      expect(res.body.user).toMatchObject({ id: 'u1', email: EMAIL });
       expect(res.body.user).not.toHaveProperty('password');
+      expect(prisma.user.create.mock.lastCall?.[0].data.emailVerifiedAt).toBeInstanceOf(Date);
+
+      for (const [email, status] of [['other@example.com', 'PENDING'], [EMAIL, 'ACCEPTED']]) {
+        invite(email, status);
+        const refused = await post('/auth/register', body).expect(201);
+        expect(refused.headers['set-cookie']).toBeUndefined();
+      }
+    });
+
+    it('rejects a used or expired link', async () => {
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      await post('/auth/verify-email', { token: 'used' }).expect(400);
     });
 
     it('rejects an email that is already registered', async () => {
@@ -78,6 +113,14 @@ describe('Authentication', () => {
       expect(wrong.headers['set-cookie']).toBeUndefined();
       prisma.user.findUnique.mockResolvedValue(null);
       await post('/auth/login', login).expect(401);
+    });
+
+    it('needs a confirmed email, but says so only when the password is right', async () => {
+      prisma.user.findUnique.mockResolvedValue({ ...(await account()), emailVerifiedAt: null });
+      const res = await post('/auth/login', login).expect(403);
+      expect(res.body.code).toBe('EMAIL_NOT_VERIFIED');
+      expect(res.headers['set-cookie']).toBeUndefined();
+      await post('/auth/login', { ...login, password: 'wrong-password' }).expect(401);
     });
 
     it('allows the cookie across sites in production, over HTTPS only', async () => {
@@ -163,6 +206,8 @@ describe('Authentication', () => {
     it.each([
       ['/auth/login', { email: EMAIL, password: PASSWORD }, 10, 401],
       ['/auth/forgot-password', { email: EMAIL }, 5, 200],
+      ['/auth/resend-verification', { email: EMAIL }, 5, 200],
+      ['/auth/verify-email', { token: 't' }, 10, 400],
       ['/auth/reset-password', { token: 't', password: PASSWORD }, 10, 400],
     ])('stop repeated calls to %s', async (path, body, limit, status) => {
       prisma.user.updateMany.mockResolvedValue({ count: 0 });

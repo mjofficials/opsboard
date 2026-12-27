@@ -43,7 +43,7 @@ export class TeamsController {
   @ApiOperation({ summary: 'Accept a team invitation' })
   @ApiResponse({ status: 200, description: 'Invitation accepted.' })
   accept(@Param('id') id: string, @Req() req: any) {
-    return this.teamsService.accept(id, req.user.id, req.user.email);
+    return this.teamsService.accept(id, req.user);
   }
 
   @Post('accept-invite')
@@ -57,7 +57,7 @@ export class TeamsController {
   @ApiOperation({ summary: 'Reject a team invitation' })
   @ApiResponse({ status: 200, description: 'Invitation rejected.' })
   reject(@Param('id') id: string, @Req() req: any) {
-    return this.teamsService.reject(id, req.user.email);
+    return this.teamsService.reject(id, req.user);
   }
 
   @Delete(':id')

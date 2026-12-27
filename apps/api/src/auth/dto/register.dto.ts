@@ -1,5 +1,5 @@
-import { IsEmail, IsNotEmpty, MinLength, IsString } from 'class-validator';
-import { ApiProperty } from '@nestjs/swagger';
+import { IsEmail, IsNotEmpty, MinLength, IsOptional, IsString } from 'class-validator';
+import { ApiProperty, ApiPropertyOptional } from '@nestjs/swagger';
 
 export class RegisterDto {
   @ApiProperty({ example: 'user@example.com', description: 'The email address of the user' })
@@ -17,4 +17,9 @@ export class RegisterDto {
   @IsString()
   @IsNotEmpty()
   name!: string;
+
+  @ApiPropertyOptional({ description: 'The token from an invite link. It proves the email address, so no confirmation is needed' })
+  @IsString()
+  @IsOptional()
+  inviteToken?: string;
 }

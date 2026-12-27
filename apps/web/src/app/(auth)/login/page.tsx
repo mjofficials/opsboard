@@ -4,10 +4,11 @@ import { AppForm } from "@/components/form/AppForm";
 import { AppInput } from "@/components/form/inputs/AppInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { ResendVerification } from "@/features/auth/components/ResendVerification";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 const loginSchema = z.object({
@@ -20,6 +21,7 @@ type LoginFormValues = z.infer<typeof loginSchema>;
 export default function LoginPage() {
   const router = useRouter();
   const { login, isLoading, error, clearAuthError } = useAuth();
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 
   useEffect(() => {
     clearAuthError();
@@ -27,6 +29,7 @@ export default function LoginPage() {
 
   const handleLogin = async (data: LoginFormValues) => {
     const { error: loginError } = await login(data.email, data.password);
+    setUnconfirmedEmail(loginError?.code === "EMAIL_NOT_VERIFIED" ? data.email : null);
     if (!loginError) {
       router.push("/dashboard");
     }
@@ -80,6 +83,7 @@ export default function LoginPage() {
           <Button type="submit" className="w-full text-md h-11" disabled={isLoading}>
             {isLoading ? "Signing in..." : "Sign in"}
           </Button>
+          {unconfirmedEmail && <ResendVerification email={unconfirmedEmail} />}
           <div className="text-center text-sm">
             Don&apos;t have an account?{" "}
             <Link href="/register" className="font-semibold text-primary hover:underline">

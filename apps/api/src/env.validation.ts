@@ -40,5 +40,10 @@ export function validate(config: Record<string, unknown>) {
   if (errors.length > 0) {
     throw new Error(errors.toString());
   }
+
+  // Anyone who can guess this value can sign in as any user
+  if (validatedConfig.NODE_ENV === Environment.Production && validatedConfig.JWT_SECRET.length < 32) {
+    throw new Error('JWT_SECRET must be a random value of at least 32 characters. Create one with: openssl rand -base64 48');
+  }
   return validatedConfig;
 }

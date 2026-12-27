@@ -81,15 +81,15 @@ export class TeamsService {
     return member;
   }
 
-  async accept(id: string, userId: string, email: string) {
-    const invite = await this.findPendingInvite(id, email);
-    await this.assertNotMember(userId, invite.organizationId);
+  async accept(id: string, actor: AuthenticatedUser) {
+    const invite = await this.findPendingInvite(id, actor);
+    await this.assertNotMember(actor.id, invite.organizationId);
 
     return this.prisma.organizationMember.update({
       where: { id },
       data: {
         status: 'ACCEPTED',
-        userId, // link the user
+        userId: actor.id, // link the user
         inviteToken: null,
       }
     });
@@ -136,8 +136,8 @@ export class TeamsService {
     });
   }
 
-  async reject(id: string, email: string) {
-    await this.findPendingInvite(id, email);
+  async reject(id: string, actor: AuthenticatedUser) {
+    await this.findPendingInvite(id, actor);
 
     return this.prisma.organizationMember.update({
       where: { id },
@@ -167,7 +167,8 @@ export class TeamsService {
   }
 
   /** Invites can only be answered by the person they were sent to. */
-  private async findPendingInvite(id: string, email: string) {
+  private async findPendingInvite(id: string, { email, emailVerified }: AuthenticatedUser) {
+    if (!emailVerified) throw new ForbiddenException('Please confirm your email address first');
     const member = await this.prisma.organizationMember.findUnique({ where: { id } });
     if (!member || !isSameEmail(member.email, email)) throw new NotFoundException('Invitation not found');
     if (member.status !== 'PENDING') throw new ConflictException('This invitation has already been processed');

@@ -4,16 +4,18 @@ import { AppForm } from "@/components/form/AppForm";
 import { AppInput } from "@/components/form/inputs/AppInput";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent, CardDescription, CardFooter, CardHeader, CardTitle } from "@/components/ui/card";
+import { AuthCard } from "@/features/auth/components/AuthCard";
+import { ResendVerification } from "@/features/auth/components/ResendVerification";
 import { useAuth } from "@/features/auth/hooks/useAuth";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect } from "react";
+import { useEffect, useState } from "react";
 import { z } from "zod";
 
 const registerSchema = z.object({
   name: z.string().min(1, "Name is required"),
   email: z.email("Invalid email address").min(1, "Email is required"),
-  password: z.string().min(1, "Password is required"),
+  password: z.string().min(6, "Password must be at least 6 characters"),
 });
 
 type RegisterFormValues = z.infer<typeof registerSchema>;
@@ -21,17 +23,40 @@ type RegisterFormValues = z.infer<typeof registerSchema>;
 export default function RegisterPage() {
   const router = useRouter();
   const { register, isLoading, error, clearAuthError } = useAuth();
+  const [unconfirmedEmail, setUnconfirmedEmail] = useState<string | null>(null);
 
   useEffect(() => {
     clearAuthError();
   }, [clearAuthError]);
 
   const handleRegister = async (data: RegisterFormValues) => {
-    const { error: registerError } = await register(data.name, data.email, data.password);
+    const { data: result, error: registerError } = await register(data.name, data.email, data.password);
 
-    if (!registerError) {
+    if (registerError) return;
+    if (result.emailVerificationRequired) {
+      setUnconfirmedEmail(data.email);
+    } else {
       router.push("/dashboard");
     }
+  }
+
+  if (unconfirmedEmail) {
+    return (
+      <AuthCard
+        title="Check your email"
+        description={
+          <>
+            We sent a link to <strong className="text-foreground">{unconfirmedEmail}</strong>. Open it to confirm your
+            address, then sign in. The link expires in 24 hours. If you don&apos;t see it, check your spam folder.
+          </>
+        }
+      >
+        <CardFooter className="flex flex-col space-y-4">
+          <ResendVerification email={unconfirmedEmail} />
+          <Link href="/login" className="text-sm font-semibold text-primary hover:underline">Go to sign in</Link>
+        </CardFooter>
+      </AuthCard>
+    );
   }
 
   return (

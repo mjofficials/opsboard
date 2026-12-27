@@ -4,6 +4,8 @@ import type { Role } from '@prisma/client';
 export interface AuthenticatedUser {
   id: string;
   email: string;
+  /** False after a change of address, until the new one is confirmed. */
+  emailVerified: boolean;
   name: string;
   role?: Role;
   organizationId?: string;

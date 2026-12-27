@@ -47,12 +47,17 @@ export const useAuth = () => {
     return { data };
   };
 
-  const register = async (name: string, email: string, password: string) => {
+  /** Without a valid invite token there is no session yet: `emailVerificationRequired` is set instead. */
+  const register = async (name: string, email: string, password: string, inviteToken?: string) => {
     setAuthLoading();
-    const { data, error } = await authService.register(name, email, password);
+    const { data, error } = await authService.register(name, email, password, inviteToken);
     if (error) {
       setAuthError(error.message);
       return { error };
+    }
+    if (data.emailVerificationRequired) {
+      clearAuthSession();
+      return { data };
     }
     setAuthSession({ session: null, user: data.user as unknown as NonNullable<typeof user> });
     return { data };

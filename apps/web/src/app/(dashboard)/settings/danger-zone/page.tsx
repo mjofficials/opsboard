@@ -44,6 +44,10 @@ export default function DangerZonePage() {
     router.push('/login');
   };
 
+  if (user?.role !== 'OWNER') {
+    return <p className="text-sm text-muted-foreground">Only an owner can delete the organization.</p>;
+  }
+
   return (
     <div className="space-y-6">
       <div>

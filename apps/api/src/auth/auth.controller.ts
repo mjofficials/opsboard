@@ -3,7 +3,8 @@ import { ConfigService } from '@nestjs/config';
 import { AuthService } from './auth.service.js';
 import { RegisterDto } from './dto/register.dto.js';
 import { LoginDto } from './dto/login.dto.js';
-import { ForgotPasswordDto } from './dto/forgot-password.dto.js';
+import { EmailDto } from './dto/email.dto.js';
+import { VerifyEmailDto } from './dto/verify-email.dto.js';
 import { ResetPasswordDto } from './dto/reset-password.dto.js';
 import { LimitAttempts } from './attempt-limit.js';
 import type { Response, Request } from 'express';
@@ -19,11 +20,16 @@ export class AuthController {
   ) {}
 
   @Post('register')
+  @LimitAttempts(10, 15)
   @ApiOperation({ summary: 'Register a new user' })
   @ApiResponse({ status: 201, description: 'User successfully registered.' })
   @ApiResponse({ status: 409, description: 'Email already exists.' })
   async register(@Body() registerDto: RegisterDto, @Res({ passthrough: true }) response: Response) {
-    const { access_token, user } = await this.authService.register(registerDto);
+    const session = await this.authService.register(registerDto);
+    if (!session) {
+      return { message: 'Check your email to confirm your address', emailVerificationRequired: true };
+    }
+    const { access_token, user } = session;
     
     const isProd = this.configService.get('NODE_ENV') === 'production';
     
@@ -44,6 +50,7 @@ export class AuthController {
   @ApiOperation({ summary: 'Log in and receive a secure HTTP-Only cookie' })
   @ApiResponse({ status: 200, description: 'Logged in successfully.' })
   @ApiResponse({ status: 401, description: 'Invalid credentials.' })
+  @ApiResponse({ status: 403, description: 'The email address is not confirmed yet.' })
   @ApiResponse({ status: 429, description: 'Too many attempts.' })
   async login(@Body() loginDto: LoginDto, @Res({ passthrough: true }) response: Response) {
     const { access_token, user } = await this.authService.login(loginDto);
@@ -62,12 +69,35 @@ export class AuthController {
   }
 
   @HttpCode(HttpStatus.OK)
+  @Post('verify-email')
+  @LimitAttempts(10, 15)
+  @ApiOperation({ summary: 'Confirm an email address with the token from the email' })
+  @ApiResponse({ status: 200, description: 'Email address confirmed.' })
+  @ApiResponse({ status: 400, description: 'The link is invalid, used or expired.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async verifyEmail(@Body() { token }: VerifyEmailDto) {
+    await this.authService.verifyEmail(token);
+    return { message: 'Email address confirmed' };
+  }
+
+  @HttpCode(HttpStatus.OK)
+  @Post('resend-verification')
+  @LimitAttempts(5, 15)
+  @ApiOperation({ summary: 'Email a new link to confirm an address' })
+  @ApiResponse({ status: 200, description: 'Same answer whether or not the account exists.' })
+  @ApiResponse({ status: 429, description: 'Too many attempts.' })
+  async resendVerification(@Body() { email }: EmailDto) {
+    await this.authService.sendEmailVerification(email);
+    return { message: 'If this account still needs confirming, a new link has been sent' };
+  }
+
+  @HttpCode(HttpStatus.OK)
   @Post('forgot-password')
   @LimitAttempts(5, 15)
   @ApiOperation({ summary: 'Email a link to set a new password' })
   @ApiResponse({ status: 200, description: 'Same answer whether or not the account exists.' })
   @ApiResponse({ status: 429, description: 'Too many attempts.' })
-  async forgotPassword(@Body() { email }: ForgotPasswordDto) {
+  async forgotPassword(@Body() { email }: EmailDto) {
     await this.authService.sendPasswordReset(email);
     return { message: 'If an account exists for this email, a reset link has been sent' };
   }

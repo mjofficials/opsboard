@@ -12,10 +12,11 @@ const baseNavItems = [
 
 const adminNavItems = [
   { title: 'Billing', href: '/settings/billing', icon: CreditCard },
-  { title: 'Danger Zone', href: '/settings/danger-zone', icon: TriangleAlert },
 ];
 
-const allNavItems = [...baseNavItems, ...adminNavItems];
+const ownerNavItems = [
+  { title: 'Danger Zone', href: '/settings/danger-zone', icon: TriangleAlert },
+];
 
 interface SettingsSidebarProps {
   isAdmin: boolean;
@@ -47,7 +48,11 @@ function SidebarLink({ item }: { item: typeof baseNavItems[0] }) {
 }
 
 export const SettingsSidebar = memo(function SettingsSidebar({ isAdmin, isOwner }: SettingsSidebarProps) {
-  const navItems = isAdmin || isOwner ? allNavItems : baseNavItems;
+  const navItems = [
+    ...baseNavItems,
+    ...(isAdmin || isOwner ? adminNavItems : []),
+    ...(isOwner ? ownerNavItems : []),
+  ];
 
   return (
     <nav className="w-48 shrink-0 space-y-1 pt-1">

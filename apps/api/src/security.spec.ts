@@ -64,6 +64,18 @@ describe('API access control', () => {
       await call('patch', '/users/u1', { name: 'x' }).expect(403);
     });
 
+    it('asks for confirmation of a changed email, and cancels links sent to the old one', async () => {
+      signInAs('ADMIN'); target();
+      prisma.user.findUnique.mockImplementation(async ({ where }) => (where.email ? null : {
+        id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0, emailVerifiedAt: new Date(),
+        memberships: [{ organizationId: ORG, role: 'ADMIN', organization: { name: 'Org', logoPath: null } }],
+      }));
+      prisma.user.updateMany.mockResolvedValue({ count: 0 });
+      await call('patch', '/users/u1', { email: 'new@example.com' }).expect(200);
+      expect(prisma.user.update.mock.calls[0][0].data).toMatchObject({ email: 'new@example.com', emailVerifiedAt: null, passwordResetHash: null });
+      expect(prisma.user.updateMany.mock.calls[0][0].where).toMatchObject({ email: 'new@example.com', emailVerifiedAt: null });
+    });
+
     it('changes the role on the membership', async () => {
       signInAs('ADMIN'); target();
       prisma.organizationMember.count.mockResolvedValue(1); // role is allowed even for shared accounts
@@ -111,6 +123,15 @@ describe('API access control', () => {
       await call('delete', `/organizations/${ORG}`).expect(403);
       signInAs('ADMIN');
       await call('patch', `/organizations/${ORG}`, { name: 'x' }).expect(200);
+    });
+
+    it('can only be deleted by an owner', async () => {
+      prisma.organization.findUnique.mockResolvedValue({ id: ORG });
+      signInAs('ADMIN');
+      await call('delete', `/organizations/${ORG}`).expect(403);
+      expect(prisma.organization.delete).not.toHaveBeenCalled();
+      signInAs('OWNER');
+      await call('delete', `/organizations/${ORG}`).expect(200);
     });
   });
 
@@ -229,6 +250,15 @@ describe('API access control', () => {
       await call('post', '/teams/i/accept').expect(201);
     });
 
+    it('cannot be answered from an unconfirmed address', async () => {
+      prisma.user.findUnique.mockResolvedValue({
+        id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0, emailVerifiedAt: null, memberships: [],
+      });
+      prisma.organizationMember.findUnique.mockResolvedValue({ id: 'i', email: 'me@example.com', status: 'PENDING' });
+      await call('post', '/teams/i/accept').expect(403);
+      expect(prisma.organizationMember.update).not.toHaveBeenCalled();
+    });
+
     it('shows an invite to anyone holding its token, but only while pending', async () => {
       const get = () => request(app.getHttpServer()).get('/invites/tok');
       const invite = { email: 'Me@example.com', role: 'MEMBER', status: 'PENDING', organization: { name: 'Org' } };
@@ -269,7 +299,7 @@ describe('API access control', () => {
 
   describe('active organization', () => {
     beforeEach(() => prisma.user.findUnique.mockResolvedValue({
-      id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0,
+      id: 'me', email: 'me@example.com', name: 'Me', status: 'ACTIVE', sessionVersion: 0, emailVerifiedAt: new Date(),
       memberships: [
         { organizationId: ORG, role: 'OWNER', organization: { name: 'A', logoPath: null } },
         { organizationId: OTHER_ORG, role: 'VIEWER', organization: { name: 'B', logoPath: null } },
@@ -301,7 +331,7 @@ describe('API access control', () => {
       await call('get', '/auth/me').expect(401);
       const password = await bcrypt.hash('secret123', 4);
       const login = { email: 'me@example.com', password: 'secret123' };
-      const account = { id: 'me', email: 'me@example.com', name: 'Me', password, memberships: [] };
+      const account = { id: 'me', email: 'me@example.com', name: 'Me', password, emailVerifiedAt: new Date(), memberships: [] };
       prisma.user.findUnique.mockResolvedValue({ ...account, status });
       await call('post', '/auth/login', login).expect(401);
       prisma.user.findUnique.mockResolvedValue({ ...account, status: 'ACTIVE' });

@@ -59,7 +59,7 @@ export class OrganizationsController {
   @ApiResponse({ status: 200, description: 'The organization has been successfully deleted.' })
   @ApiResponse({ status: 404, description: 'Organization not found.' })
   remove(@Param('id') id: string, @Req() req: any) {
-    this.organizationsService.assertAccess(req.user, id, ['ADMIN', 'OWNER']);
+    this.organizationsService.assertAccess(req.user, id, ['OWNER']);
     return this.organizationsService.remove(id);
   }
 

@@ -35,7 +35,7 @@ You need Node 24 (`nvm use` reads the version from `.nvmrc`) and a PostgreSQL da
    JWT_SECRET=any-long-random-text
    SUPABASE_URL=https://your-project.supabase.co
    SUPABASE_KEY=your-supabase-key
-   # Optional. Without it, invite links are printed in the API log instead of emailed.
+   # Optional. Without it, the links in emails are printed in the API log instead.
    RESEND_API_KEY=
    # Optional. Address of the web app, http://localhost:3000 by default.
    FRONTEND_URL=
@@ -91,5 +91,6 @@ The API tests use a fake database, so they never touch your data.
 ## Deployment
 
 The API runs on Render. `render.yaml` lists its commands and environment variables.
-Each deploy also applies any new database migrations. The web app needs
+Each deploy also applies any new database migrations. In production the API refuses to
+start unless `JWT_SECRET` has at least 32 characters (`openssl rand -base64 48`). The web app needs
 `NEXT_PUBLIC_API_URL` set to the public address of the API, ending in `/api/v1`.

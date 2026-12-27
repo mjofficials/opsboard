@@ -14,9 +14,9 @@ export const authService = {
     }
   },
 
-  async register(name: string, email: string, password: string) {
+  async register(name: string, email: string, password: string, inviteToken?: string) {
     try {
-      const { data } = await apiClient.post('/auth/register', { name, email, password });
+      const { data } = await apiClient.post('/auth/register', { name, email, password, inviteToken });
       return { data, error: null };
     } catch (error: unknown) {
       if (isAxiosError(error)) {
@@ -38,9 +38,17 @@ export const authService = {
     }
   },
 
-  // These two throw on failure, for use with React Query
+  // These throw on failure, for use with React Query
   async forgotPassword(email: string) {
     await apiClient.post('/auth/forgot-password', { email });
+  },
+
+  async verifyEmail(token: string) {
+    await apiClient.post('/auth/verify-email', { token });
+  },
+
+  async resendVerification(email: string) {
+    await apiClient.post('/auth/resend-verification', { email });
   },
 
   async resetPassword(token: string, password: string) {

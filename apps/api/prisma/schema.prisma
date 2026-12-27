@@ -78,6 +78,11 @@ model User {
   createdAt DateTime   @default(now()) @map("created_at")
   updatedAt DateTime   @updatedAt @map("updated_at")
 
+  /// Empty until the user opens the link sent to their address. Needed to sign in
+  emailVerifiedAt            DateTime? @map("email_verified_at")
+  emailVerificationHash      String?   @unique @map("email_verification_hash")
+  emailVerificationExpiresAt DateTime? @map("email_verification_expires_at")
+
   /// SHA-256 of the token in the reset email, so the database alone cannot reset a password
   passwordResetHash      String?   @unique @map("password_reset_hash")
   passwordResetExpiresAt DateTime? @map("password_reset_expires_at")

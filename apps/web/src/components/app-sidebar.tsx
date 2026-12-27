@@ -77,8 +77,10 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
     const isAdminOrOwner = role === 'ADMIN' || role === 'OWNER';
     if (pathname.startsWith('/projects/')) {
       router.push('/projects');
-    } else if (!isAdminOrOwner && ['/users', '/teams', '/settings/billing', '/settings/danger-zone'].some((path) => pathname.startsWith(path))) {
+    } else if (!isAdminOrOwner && ['/users', '/teams', '/settings/billing'].some((path) => pathname.startsWith(path))) {
       router.push('/dashboard');
+    } else if (role !== 'OWNER' && pathname.startsWith('/settings/danger-zone')) {
+      router.push('/settings/general');
     }
 
     // Drop everything cached for the previous organization and reload what is on screen

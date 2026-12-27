@@ -166,7 +166,7 @@ function InviteContent() {
     <InviteCard description={<>Create an account for {email} to join {organization}.</>} error={error}>
       <AppForm<RegisterFormValues>
         schema={registerSchema}
-        onSubmit={(data) => authenticateAndAccept(() => register(data.name, invite.email, data.password))}
+        onSubmit={(data) => authenticateAndAccept(() => register(data.name, invite.email, data.password, token))}
         defaultValues={{ name: "", password: "" }}
       >
         <CardContent className="space-y-4">

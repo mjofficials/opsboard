@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { AuthService } from '../auth/auth.service.js';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
 import { removeMembership } from './membership.js';
 import { UpdateUserDto } from './dto/update-user.dto.js';
@@ -13,9 +14,21 @@ const USER_SELECT = {
   updatedAt: true,
 } as const;
 
+/** A new address must be confirmed, and links sent to the old one must stop working. */
+const UNCONFIRMED_EMAIL = {
+  emailVerifiedAt: null,
+  emailVerificationHash: null,
+  emailVerificationExpiresAt: null,
+  passwordResetHash: null,
+  passwordResetExpiresAt: null,
+} as const;
+
 @Injectable()
 export class UsersService {
-  constructor(private readonly prisma: PrismaService) {}
+  constructor(
+    private readonly prisma: PrismaService,
+    private readonly authService: AuthService,
+  ) {}
 
   async findAll(organizationId?: string) {
     if (!organizationId) return [];
@@ -68,11 +81,16 @@ export class UsersService {
 
     // Role belongs to the membership; everything else belongs to the account.
     const [user] = await this.prisma.$transaction([
-      this.prisma.user.update({ where: { id }, data: accountChanges, select: USER_SELECT }),
+      this.prisma.user.update({
+        where: { id },
+        data: { ...accountChanges, ...(accountChanges.email && UNCONFIRMED_EMAIL) },
+        select: USER_SELECT,
+      }),
       ...(newRole
         ? [this.prisma.organizationMember.update({ where: { id: member.id }, data: { role: newRole } })]
         : []),
     ]);
+    if (accountChanges.email) await this.authService.sendEmailVerification(accountChanges.email);
     return { ...user, role: newRole ?? member.role };
   }
 

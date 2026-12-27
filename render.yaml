@@ -25,6 +25,7 @@ services:
       # Set the values of these in the Render dashboard
       - key: DATABASE_URL
         sync: false
+      # At least 32 random characters: openssl rand -base64 48
       - key: JWT_SECRET
         sync: false
       # Address of the web app, without a trailing slash. Used for CORS and invite links
@@ -35,6 +36,6 @@ services:
         sync: false
       - key: SUPABASE_KEY
         sync: false
-      # Without this key, invite emails are not sent
+      # Without this key, no emails are sent, so new accounts cannot be confirmed
       - key: RESEND_API_KEY
         sync: false
