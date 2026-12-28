@@ -1,5 +1,6 @@
 'use client';
 
+import { NoTeamIllustration } from '@/components/brand/illustrations';
 import { AppTable } from '@/components/common/AppTable';
 import { Loading } from '@/components/common/Loading';
 import { Button } from '@/components/ui/button';
@@ -120,6 +121,10 @@ export default function TeamsPage() {
         <AppTable
           columns={columns}
           data={teams || []}
+          empty={isError ? undefined : {
+            illustration: <NoTeamIllustration />,
+            text: statusFilter === 'ALL' ? 'No team members yet' : `No ${statusFilter.toLowerCase()} team members`,
+          }}
           handleDelete={isAdminOrOwner ? (args) => handleDelete(args.id) : undefined}
           canDelete={(row) => (user?.role === 'OWNER' || row.role !== 'OWNER') && row.userId !== user?.id}
         />

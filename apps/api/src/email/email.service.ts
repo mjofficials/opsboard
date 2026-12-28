@@ -27,11 +27,20 @@ export class EmailService {
         from: 'Opsboard <onboarding@opsboard.co.in>',
         to,
         subject,
-        html: `<p>${text}</p><p><a href="${link.url}">${link.label}</a></p>`,
+        html: this.linkHtml(text, link),
       });
       if (error) this.logger.error(`Could not send "${subject}": ${error.message}`);
     } catch (error) {
       this.logger.error(`Could not send "${subject}": ${String(error)}`);
     }
+  }
+
+  /** The logo is a PNG served by the web app, because many mail apps don't show SVG. */
+  private linkHtml(text: string, link: { label: string; url: string }) {
+    return `<div style="max-width:480px;font-family:Arial,sans-serif;font-size:16px;line-height:1.5">
+<p style="font-size:20px;font-weight:bold"><img src="${this.webUrl('/email-logo.png')}" width="32" height="32" alt="" style="vertical-align:middle;margin-right:10px">Opsboard</p>
+<p>${text}</p>
+<p><a href="${link.url}" style="display:inline-block;padding:12px 20px;border-radius:10px;background:#6d3fe0;color:#ffffff;text-decoration:none">${link.label}</a></p>
+</div>`;
   }
 }

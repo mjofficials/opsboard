@@ -18,8 +18,10 @@ const geistMono = Geist_Mono({
 });
 
 export const metadata: Metadata = {
-  title: "OpsBoard",
-  description: "OpsBoard - Operations Management Platform",
+  // Link previews need a full address. Without this, Next.js uses the Vercel address or localhost.
+  metadataBase: process.env.SITE_URL ? new URL(process.env.SITE_URL) : undefined,
+  title: "Opsboard",
+  description: "Projects, tickets and teams in one place",
 };
 
 export default function RootLayout({

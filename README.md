@@ -95,7 +95,8 @@ The web tests are in `apps/web/src/test`.
 The API runs on Render. `render.yaml` lists its commands and environment variables.
 Each deploy also applies any new database migrations. In production the API refuses to
 start unless `JWT_SECRET` has at least 32 characters (`openssl rand -base64 48`). The web app needs
-`NEXT_PUBLIC_API_URL` set to the public address of the API, ending in `/api/v1`.
+`NEXT_PUBLIC_API_URL` set to the public address of the API, ending in `/api/v1`. Set `SITE_URL`
+to its own public address too when it builds, so that link previews find their image.
 
 Put the API on a subdomain of the web app's domain, such as `api.example.com` for
 `example.com`. On unrelated domains, browsers that block third-party cookies (Chrome's

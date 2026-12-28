@@ -27,9 +27,12 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table"
+import { NoResultsIllustration } from "@/components/brand/illustrations"
 import { Button } from "@/components/ui/button"
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
+
+const NO_RESULTS = { illustration: <NoResultsIllustration />, text: "No results found." }
 
 interface AppTableProps<TData, TValue> {
   columns: ColumnDef<TData, TValue>[]
@@ -43,6 +46,8 @@ interface AppTableProps<TData, TValue> {
   /** Hide Edit or Delete on rows where they are not allowed. */
   canEdit?: (args: TData) => boolean
   canDelete?: (args: TData) => boolean
+  /** Shown when there are no rows. */
+  empty?: { illustration: React.ReactNode; text: string }
 }
 
 export function AppTable<TData, TValue>({
@@ -55,6 +60,7 @@ export function AppTable<TData, TValue>({
   handleReject,
   canEdit,
   canDelete,
+  empty = NO_RESULTS,
 }: AppTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = React.useState(false)
@@ -150,8 +156,11 @@ export function AppTable<TData, TValue>({
               ))
             ) : (
               <TableRow>
-                <TableCell colSpan={columns.length} className="h-24 text-center">
-                  No results found.
+                <TableCell colSpan={table.getAllColumns().length} className="py-10 text-center">
+                  <div className="flex flex-col items-center gap-3">
+                    {empty.illustration}
+                    <p className="font-medium">{empty.text}</p>
+                  </div>
                 </TableCell>
               </TableRow>
             )}

@@ -3,6 +3,7 @@
 import { useState } from "react"
 import { CircleDot, Flame, Folder, UserCheck } from "lucide-react"
 
+import { NoProjectsIllustration } from "@/components/brand/illustrations"
 import { Button } from "@/components/ui/button"
 import {
   Empty,
@@ -96,7 +97,7 @@ function NoProjects({ onSheetClosed }: { onSheetClosed: () => void }) {
   return (
     <Empty className="border">
       <EmptyHeader>
-        <EmptyMedia variant="icon"><Folder /></EmptyMedia>
+        <EmptyMedia><NoProjectsIllustration /></EmptyMedia>
         <EmptyTitle>No projects yet</EmptyTitle>
         <EmptyDescription>
           {canCreate

@@ -1,5 +1,6 @@
 "use client"
 
+import { NoTicketsIllustration } from "@/components/brand/illustrations"
 import { Loading } from "@/components/common/Loading"
 import { Button } from "@/components/ui/button"
 import { useProject } from "@/features/projects/hooks/useProjects"
@@ -82,7 +83,10 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
             </div>
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
               {projectTickets.length === 0 ? (
-                <div className="text-center p-8 text-sm text-muted-foreground">No tickets in this project yet.</div>
+                <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
+                  <NoTicketsIllustration />
+                  No tickets in this project yet.
+                </div>
               ) : (
                 projectTickets.map((ticket) => {
                   const isSelected = ticket.id === ticketId;

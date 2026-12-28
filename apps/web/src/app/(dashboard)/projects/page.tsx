@@ -6,6 +6,7 @@ import { ColumnDef } from "@tanstack/react-table"
 
 import { useRouter } from "next/navigation"
 
+import { NoProjectsIllustration } from "@/components/brand/illustrations"
 import { AppTable } from "@/components/common/AppTable"
 import { Loading } from "@/components/common/Loading"
 import { Button } from "@/components/ui/button"
@@ -98,6 +99,7 @@ export default function ProjectsPage() {
         <AppTable
           columns={columns}
           data={projects || []}
+          empty={isError ? undefined : { illustration: <NoProjectsIllustration />, text: "No projects yet" }}
           handleView={(row) => router.push(`/projects/${row.id}`)}
           handleEdit={isAdminOrOwner ? (row) => openSheet("edit", row.id) : undefined}
           handleDelete={isAdminOrOwner ? (row) => handleDelete(row.id) : undefined}

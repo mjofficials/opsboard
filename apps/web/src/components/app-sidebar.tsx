@@ -8,6 +8,7 @@ import * as React from 'react';
 import { NavMain } from '@/components/nav-main';
 import { TeamSwitcher } from '@/components/team-switcher';
 import { Sidebar, SidebarContent, SidebarHeader, SidebarRail } from '@/components/ui/sidebar';
+import { organizationLogo } from '@/lib/organizationLogo';
 
 const sidebarData = {
   navMain: [
@@ -57,7 +58,7 @@ export function AppSidebar({ ...props }: React.ComponentProps<typeof Sidebar>) {
       const nestedOrg = typedOrg.organization || org.organizations;
       return {
         name: typedOrg.name || nestedOrg?.name || 'Unknown Organization',
-        logo: typedOrg.logo_path || nestedOrg?.logo_path || '/logos/default.svg',
+        logo: organizationLogo(org.organizationId, typedOrg.logo_path || nestedOrg?.logo_path),
         id: org.organizationId,
         role: org.role,
       };

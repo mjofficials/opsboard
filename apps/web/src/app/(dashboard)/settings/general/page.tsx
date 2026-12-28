@@ -1,5 +1,6 @@
 'use client';
 
+import { organizationLogo } from '@/lib/organizationLogo';
 import { Avatar, AvatarFallback, AvatarImage } from '@/components/ui/avatar';
 import { Button } from '@/components/ui/button';
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
@@ -78,7 +79,7 @@ export default function GeneralSettingsPage() {
         </CardHeader>
         <CardContent className="flex items-center gap-4">
           <Avatar className="h-16 w-16">
-            <AvatarImage src={organization?.logoPath ?? ''} />
+            <AvatarImage src={organizationLogo(organization?.id, organization?.logoPath)} />
             <AvatarFallback className="text-lg font-semibold">
               {organization?.name?.split(" ").map((n) => n[0]).join("").toUpperCase()}
             </AvatarFallback>
