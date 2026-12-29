@@ -13,6 +13,7 @@ import { UsersModule } from './users/users.module.js';
 import { TeamsModule } from './teams/teams.module.js';
 import { TicketsModule } from './tickets/tickets.module.js';
 import { TicketCommentsModule } from './ticket-comments/ticket-comments.module.js';
+import { BillingModule } from './billing/billing.module.js';
 import { DashboardModule } from './dashboard/dashboard.module.js';
 
 @Module({
@@ -28,6 +29,7 @@ import { DashboardModule } from './dashboard/dashboard.module.js';
     TicketsModule,
     TicketCommentsModule,
     DashboardModule,
+    BillingModule,
   ],
   controllers: [AppController],
   providers: [AppService],

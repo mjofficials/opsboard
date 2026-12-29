@@ -1,5 +1,6 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
+import { BillingService } from '../billing/billing.service.js';
 import { CreateProjectDto } from './dto/create-project.dto.js';
 import { UpdateProjectDto } from './dto/update-project.dto.js';
 import { assertAssigneeInOrganization } from '../users/membership.js';
@@ -9,12 +10,17 @@ const WITH_ASSIGNEE = { assignee: { select: PUBLIC_USER_SELECT } } as const;
 
 @Injectable()
 export class ProjectsService {
-  constructor(private prisma: PrismaService) {}
+  constructor(
+    private prisma: PrismaService,
+    private billingService: BillingService,
+  ) {}
 
   async create(createProjectDto: CreateProjectDto, userId: string, organizationId: string) {
     if (createProjectDto.assigneeId) {
       await assertAssigneeInOrganization(this.prisma, createProjectDto.assigneeId, organizationId);
     }
+
+    await this.billingService.assertCanAddProject(organizationId);
 
     return this.prisma.project.create({
       data: {

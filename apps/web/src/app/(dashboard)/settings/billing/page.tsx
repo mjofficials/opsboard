@@ -1,18 +1,48 @@
 'use client';
 
-import { useAuth } from '@/features/auth/hooks/useAuth';
-import { useOrganization } from '@/features/settings/hooks/useOrganization';
-import { Card, CardContent, CardHeader, CardTitle, CardDescription } from '@/components/ui/card';
 import { Badge } from '@/components/ui/badge';
-import { Button } from '@/components/ui/button';
+import { Card, CardContent, CardDescription, CardHeader, CardTitle } from '@/components/ui/card';
 import { Skeleton } from '@/components/ui/skeleton';
-import { Separator } from '@/components/ui/separator';
+import { useAuth } from '@/features/auth/hooks/useAuth';
+import { SubscriptionCard } from '@/features/billing/components/SubscriptionCard';
+import { useBilling } from '@/features/billing/hooks/useBilling';
+import { BillingOverview, PlanLimits } from '@/features/billing/types';
 import { toTitleCase } from '@/lib/utils';
-import { CreditCardIcon, CheckIcon } from 'lucide-react';
+
+function describePlan({ maxProjects, maxMembers }: PlanLimits) {
+  if (maxProjects === null && maxMembers === null) return 'Unlimited projects and members';
+  const projects = maxProjects === null ? 'Unlimited projects' : `Up to ${maxProjects} projects`;
+  const members = maxMembers === null ? 'unlimited members' : `${maxProjects === null ? 'up to ' : ''}${maxMembers} members`;
+  return `${projects} and ${members}`;
+}
+
+/** Such as "₹499", with decimals only when there are any. */
+function formatPrice({ amount, currency }: NonNullable<BillingOverview['proPrice']>) {
+  return new Intl.NumberFormat('en-IN', { style: 'currency', currency, trailingZeroDisplay: 'stripIfInteger' }).format(amount / 100);
+}
+
+function Usage({ label, used, max }: { label: string; used: number; max: number | null }) {
+  return (
+    <div className="space-y-2">
+      <div className="flex justify-between text-sm">
+        <span>{label}</span>
+        <span className="text-muted-foreground">{max === null ? `${used}, no limit` : `${used} of ${max}`}</span>
+      </div>
+      {max !== null && (
+        <div className="h-2 overflow-hidden rounded-full bg-muted">
+          <div
+            className={`h-full rounded-full ${used >= max ? 'bg-destructive' : 'bg-primary'}`}
+            style={{ width: `${Math.min(100, (used / max) * 100)}%` }}
+          />
+        </div>
+      )}
+    </div>
+  );
+}
 
 export default function BillingPage() {
   const { user } = useAuth();
-  const { organization, isLoading } = useOrganization(user?.organizationId);
+  const { data: billing, isLoading } = useBilling();
 
   if (isLoading) {
     return (
@@ -23,77 +53,63 @@ export default function BillingPage() {
     );
   }
 
-  const plan = organization?.plan ?? 'FREE';
+  const current = billing?.plans.find(({ plan }) => plan === billing.plan);
 
   return (
     <div className="space-y-6">
       <div>
         <h1 className="text-2xl font-bold tracking-tight">Billing</h1>
         <p className="text-sm text-muted-foreground mt-1">
-          Manage your subscription and payment details.
+          Your organization&apos;s plan and how much of it you use.
         </p>
       </div>
 
-      {/* Current plan */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Current Plan</CardTitle>
-          <CardDescription>You are on the{' '}
-            <Badge variant="secondary">{toTitleCase(plan)}</Badge>{' '}
-            plan.
-          </CardDescription>
-        </CardHeader>
-        <CardContent className="space-y-4">
-          <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
-            {(['FREE', 'PRO', 'ENTERPRISE'] as const).map((p) => (
-              <div
-                key={p}
-                className={`rounded-lg border p-4 ${plan === p ? 'border-primary bg-accent' : 'border-border'
-                  }`}
-              >
-                <div className="flex items-center justify-between mb-2">
-                  <span className="font-semibold">{toTitleCase(p)}</span>
-                  {plan === p && (
-                    <CheckIcon className="h-4 w-4 text-primary" />
-                  )}
-                </div>
-                <p className="text-xs text-muted-foreground">
-                  {p === 'FREE' && 'Up to 3 projects, 5 team members.'}
-                  {p === 'PRO' && 'Unlimited projects, 25 team members.'}
-                  {p === 'ENTERPRISE' && 'Unlimited everything + SSO.'}
-                </p>
-              </div>
-            ))}
-          </div>
+      {!billing || !current ? (
+        <p className="text-sm text-destructive">Could not load your billing details. Please try again.</p>
+      ) : (
+        <>
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Usage</CardTitle>
+              <CardDescription>Open invitations count as members until they expire.</CardDescription>
+            </CardHeader>
+            <CardContent className="space-y-4">
+              <Usage label="Projects" used={billing.usage.projects} max={current.maxProjects} />
+              <Usage label="Members" used={billing.usage.members} max={current.maxMembers} />
+            </CardContent>
+          </Card>
 
-          <Separator />
+          <Card>
+            <CardHeader>
+              <CardTitle className="text-base">Plans</CardTitle>
+            </CardHeader>
+            <CardContent>
+              <ul aria-label="Plans" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+                {billing.plans.map((plan) => {
+                  const isCurrent = plan.plan === billing.plan;
+                  return (
+                    <li
+                      key={plan.plan}
+                      className={`rounded-lg border p-4 ${isCurrent ? 'border-primary bg-accent' : 'border-border'}`}
+                    >
+                      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <span className="font-semibold">{toTitleCase(plan.plan)}</span>
+                        {isCurrent && <Badge variant="secondary">Current plan</Badge>}
+                      </div>
+                      <p className="text-xs text-muted-foreground">{describePlan(plan)}</p>
+                      {plan.plan === 'PRO' && billing.proPrice && (
+                        <p className="mt-2 text-sm font-medium">{formatPrice(billing.proPrice)} per month</p>
+                      )}
+                    </li>
+                  );
+                })}
+              </ul>
+            </CardContent>
+          </Card>
 
-          <div className="flex justify-end">
-            <Button variant="outline">
-              <CreditCardIcon className="h-4 w-4 mr-2" />
-              Manage Subscription
-            </Button>
-          </div>
-        </CardContent>
-      </Card>
-
-      {/* Payment */}
-      <Card>
-        <CardHeader>
-          <CardTitle className="text-base">Payment Method</CardTitle>
-          <CardDescription>
-            Billing email:{' '}
-            <span className="text-foreground font-medium">
-              {organization?.billingEmail ?? 'Not set'}
-            </span>
-          </CardDescription>
-        </CardHeader>
-        <CardContent>
-          <p className="text-sm text-muted-foreground">
-            No payment method on file. Upgrade to Pro to add one.
-          </p>
-        </CardContent>
-      </Card>
+          <SubscriptionCard billing={billing} isOwner={user?.role === 'OWNER'} />
+        </>
+      )}
     </div>
   );
 }

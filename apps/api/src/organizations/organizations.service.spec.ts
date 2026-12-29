@@ -1,5 +1,6 @@
 import { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service.js';
+import type { SubscriptionsService } from '../billing/subscriptions.service.js';
 import { OrganizationsService } from './organizations.service.js';
 
 const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
@@ -16,6 +17,7 @@ describe('uploading a logo', () => {
       const service = new OrganizationsService(
         { organization } as unknown as PrismaService,
         new ConfigService({ SUPABASE_URL, SUPABASE_KEY: 'key' }),
+        {} as SubscriptionsService,
       );
 
       const file = { originalname: 'logo.png', mimetype: 'image/png', buffer: PNG } as Express.Multer.File;
@@ -35,6 +37,7 @@ describe('uploading a logo', () => {
     const service = new OrganizationsService(
       { organization } as unknown as PrismaService,
       new ConfigService({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_KEY: 'key' }),
+      {} as SubscriptionsService,
     );
     const result = service.uploadAvatar('org', { originalname, mimetype, buffer } as Express.Multer.File);
     return { result, fetch };

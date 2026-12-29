@@ -22,11 +22,28 @@ model Organization {
   createdAt        DateTime  @default(now()) @map("created_at")
   updatedAt        DateTime  @updatedAt @map("updated_at")
 
-  projects Project[]
-  members  OrganizationMember[]
+  projects     Project[]
+  members      OrganizationMember[]
+  subscription Subscription?
 
   @@index([stripeCustomerId])
   @@map("organizations")
+}
+
+/// The Pro subscription of an organization, as last seen at Razorpay
+model Subscription {
+  organizationId         String    @id @map("organization_id") @db.Uuid
+  razorpaySubscriptionId String    @unique @map("razorpay_subscription_id")
+  /// Razorpay's own word for it, such as created, active or cancelled
+  status                 String
+  currentPeriodEnd       DateTime? @map("current_period_end")
+  cancelAtPeriodEnd      Boolean   @default(false) @map("cancel_at_period_end")
+  createdAt              DateTime  @default(now()) @map("created_at")
+  updatedAt              DateTime  @updatedAt @map("updated_at")
+
+  organization Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+
+  @@map("subscriptions")
 }
 
 enum UserStatus {

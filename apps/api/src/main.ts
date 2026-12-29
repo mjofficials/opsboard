@@ -6,7 +6,7 @@ import cookieParser from 'cookie-parser';
 import { DocumentBuilder, SwaggerModule } from '@nestjs/swagger';
 
 async function bootstrap() {
-  const app = await NestFactory.create(AppModule);
+  const app = await NestFactory.create(AppModule, { rawBody: true }); // webhook signatures cover the exact bytes
   
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));

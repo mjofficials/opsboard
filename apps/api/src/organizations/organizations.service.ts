@@ -8,6 +8,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import WebSocket from 'ws';
 import type { Role } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
+import { SubscriptionsService } from '../billing/subscriptions.service.js';
 import { detectImageType } from './image-type.js';
 
 
@@ -18,6 +19,7 @@ export class OrganizationsService {
   constructor(
     private prisma: PrismaService,
     private configService: ConfigService,
+    private subscriptionsService: SubscriptionsService,
   ) {
     const supabaseUrl = this.configService.get<string>('SUPABASE_URL') || '';
     const supabaseKey = this.configService.get<string>('SUPABASE_KEY') || '';
@@ -85,6 +87,7 @@ export class OrganizationsService {
 
   async remove(id: string) {
     await this.findOne(id);
+    await this.subscriptionsService.stopBeforeDeletion(id);
     return this.prisma.organization.delete({
       where: { id },
     });

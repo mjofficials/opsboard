@@ -1,5 +1,6 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
 import { randomBytes } from 'crypto';
+import { BillingService } from '../billing/billing.service.js';
 import { EmailService } from '../email/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamFilterDto } from './dto/team-filter.dto.js';
@@ -20,6 +21,7 @@ export class TeamsService {
   constructor(
     private readonly prisma: PrismaService,
     private readonly emailService: EmailService,
+    private readonly billingService: BillingService,
   ) {}
 
   async create(actor: AuthenticatedUser, createTeamDto: CreateTeamDto) {
@@ -40,6 +42,8 @@ export class TeamsService {
     if (existing?.status === 'PENDING' && !isInviteExpired(existing)) {
       throw new ConflictException('Invitation already sent to this email');
     }
+
+    await this.billingService.assertCanInvite(organizationId);
 
     const inviteToken = randomBytes(32).toString('hex');
     const invite = { email, role: role || 'MEMBER', status: 'PENDING', inviteToken, inviteExpiresAt: newInviteExpiry() } as const;
@@ -90,6 +94,7 @@ export class TeamsService {
   async accept(id: string, actor: AuthenticatedUser) {
     const invite = await this.findPendingInvite(id, actor);
     await this.assertNotMember(actor.id, invite.organizationId);
+    await this.billingService.assertCanJoin(invite.organizationId);
 
     return this.prisma.organizationMember.update({
       where: { id },
@@ -132,6 +137,7 @@ export class TeamsService {
     assertInviteNotExpired(member);
     if (member.status !== 'PENDING') throw new ConflictException('This invitation has already been processed');
     await this.assertNotMember(userId, member.organizationId);
+    await this.billingService.assertCanJoin(member.organizationId);
 
     return this.prisma.organizationMember.update({
       where: { id: member.id },

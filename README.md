@@ -8,6 +8,7 @@ organizations, and each organization only sees its own data.
 - Projects and tickets with status, priority, assignee and comments
 - Dashboard with ticket counts, charts, your own tickets and recent changes
 - Several organizations per person, with a switcher in the sidebar
+- Free and Pro plans, with monthly Pro subscriptions through Razorpay
 - Email invites, and the roles Owner, Admin, Member and Viewer
 
 ## Tech stack
@@ -16,7 +17,7 @@ organizations, and each organization only sees its own data.
 | --- | --- |
 | Web (`apps/web`) | Next.js 16, React 19, Tailwind CSS v4, shadcn/ui, React Query, Zustand, React Hook Form, Zod |
 | API (`apps/api`) | NestJS 12, Prisma 7, PostgreSQL, JWT login in an HTTP-only cookie |
-| Services | Supabase Storage (organization logos), Resend (invite emails) |
+| Services | Supabase Storage (organization logos), Resend (invite emails), Razorpay (subscriptions) |
 
 ## Run it locally
 
@@ -39,6 +40,11 @@ You need Node 24 (`nvm use` reads the version from `.nvmrc`) and a PostgreSQL da
    RESEND_API_KEY=
    # Optional. Address of the web app, http://localhost:3000 by default.
    FRONTEND_URL=
+   # Optional. Without these, nobody can upgrade to Pro. See "Payments" below.
+   RAZORPAY_KEY_ID=
+   RAZORPAY_KEY_SECRET=
+   RAZORPAY_PRO_PLAN_ID=
+   RAZORPAY_WEBHOOK_SECRET=
    ```
 
 3. Create `apps/web/.env.local`:
@@ -63,6 +69,20 @@ You need Node 24 (`nvm use` reads the version from `.nvmrc`) and a PostgreSQL da
    ```
 
 The web app is at http://localhost:3000 and the API docs are at http://localhost:4000/swagger.
+
+## Payments
+
+Upgrading works in Razorpay's test mode, where no real money moves. In the Razorpay dashboard,
+switch to test mode, create a monthly plan under Subscriptions, and copy its ID and your API keys.
+
+On a public address, also add a webhook to `https://<api address>/api/v1/billing/webhook` with all
+`subscription.*` events and a secret of your choice (`RAZORPAY_WEBHOOK_SECRET`). It tells the API
+about renewals, failed payments and cancellations. Razorpay cannot reach `localhost`, so there the
+API asks Razorpay itself: right after paying, and when the paid month is over.
+
+Cancelling stops the payments at once. The API keeps Pro until the end of the month that was paid for.
+
+What each plan includes is in `apps/api/src/billing/plans.ts`.
 
 ## Changing the database
 

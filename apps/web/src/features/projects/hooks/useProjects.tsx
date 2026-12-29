@@ -1,5 +1,6 @@
 import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import { Project } from '../types';
+import { getApiErrorMessage } from '@/lib/api/getApiErrorMessage';
 import { projectService } from '../services/projectService';
 import { useAuthStore } from '@/store/useAuthStore';
 
@@ -51,7 +52,7 @@ export const useProjects = () => {
             await addMutation.mutateAsync(projectData);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -60,7 +61,7 @@ export const useProjects = () => {
             await editMutation.mutateAsync({ id, updates });
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 
@@ -69,7 +70,7 @@ export const useProjects = () => {
             await removeMutation.mutateAsync(id);
             return { error: null };
         } catch (err: unknown) {
-            return { error: err instanceof Error ? err.message : String(err) };
+            return { error: getApiErrorMessage(err) };
         }
     };
 

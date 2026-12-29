@@ -13,6 +13,10 @@ Object.assign(process.env, {
   SUPABASE_URL: 'http://localhost:1',
   SUPABASE_KEY: 'unused',
   RESEND_API_KEY: '',
+  RAZORPAY_KEY_ID: 'rzp_test_key',
+  RAZORPAY_KEY_SECRET: 'key-secret',
+  RAZORPAY_PRO_PLAN_ID: 'plan_pro',
+  RAZORPAY_WEBHOOK_SECRET: 'webhook-secret',
 });
 
 /** The organization that `signInAs` makes the user a member of. */
@@ -26,7 +30,7 @@ const model = () => ({
 const mockPrisma = () => ({
   $transaction: vi.fn(ops => Promise.all(ops)),
   user: model(), organization: model(), organizationMember: model(),
-  project: model(), ticket: model(), ticketComment: model(),
+  project: model(), ticket: model(), ticketComment: model(), subscription: model(),
 });
 
 /** Starts the whole API on a mocked database. */
@@ -36,7 +40,7 @@ export async function createTestApp() {
   const moduleRef = await Test.createTestingModule({ imports: [AppModule] })
     .overrideProvider(PrismaService).useValue(prisma)
     .compile();
-  const app: INestApplication = moduleRef.createNestApplication();
+  const app: INestApplication = moduleRef.createNestApplication({ rawBody: true });
   app.use(cookieParser());
   app.useGlobalPipes(new ValidationPipe({ whitelist: true }));
   await app.init();

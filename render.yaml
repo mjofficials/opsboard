@@ -39,3 +39,13 @@ services:
       # Without this key, no emails are sent, so new accounts cannot be confirmed
       - key: RESEND_API_KEY
         sync: false
+      # Payments. Without these, nobody can upgrade to Pro
+      - key: RAZORPAY_KEY_ID
+        sync: false
+      - key: RAZORPAY_KEY_SECRET
+        sync: false
+      - key: RAZORPAY_PRO_PLAN_ID
+        sync: false
+      # The secret chosen when adding the webhook in the Razorpay dashboard
+      - key: RAZORPAY_WEBHOOK_SECRET
+        sync: false
