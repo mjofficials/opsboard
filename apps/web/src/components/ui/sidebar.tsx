@@ -607,10 +607,9 @@ function SidebarMenuSkeleton({
   showIcon?: boolean
 }) {
   // Random width between 50 to 90%.
-  const [width, setWidth] = React.useState("50%")
-  React.useEffect(() => {
-    setWidth(`${Math.floor(Math.random() * 40) + 50}%`)
-  }, [])
+  // Taken from the id, so that the server and the browser agree on it
+  const id = React.useId()
+  const width = `${50 + ([...id].reduce((sum, char) => sum + char.charCodeAt(0), 0) * 7) % 40}%`
 
   return (
     <div
