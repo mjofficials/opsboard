@@ -3,8 +3,8 @@ import { ticketService } from '../services/ticketService';
 import { Ticket } from '../types';
 import { useAuthStore } from '@/store/useAuthStore';
 
-export const useTickets = () => {
-  const queryClient = useQueryClient();
+/** The tickets of one project, or of the whole organization. */
+export const useTickets = (projectId?: string) => {
   const activeOrgId = useAuthStore((state) => state.user?.organizationId);
 
   const {
@@ -14,9 +14,22 @@ export const useTickets = () => {
     error,
     refetch,
   } = useQuery({
-    queryKey: ['tickets', activeOrgId],
-    queryFn: ticketService.getTickets,
+    queryKey: ['tickets', activeOrgId, { projectId }],
+    queryFn: () => ticketService.getTickets(projectId),
   });
+
+  return {
+    tickets,
+    isLoading,
+    isError,
+    error: error ? (error as Error).message : null,
+    refreshTickets: refetch,
+  };
+};
+
+/** Changes to tickets, for components that don't need the whole list. */
+export const useTicketActions = () => {
+  const queryClient = useQueryClient();
 
   const invalidateTickets = () => {
     queryClient.invalidateQueries({ queryKey: ['tickets'] });
@@ -73,16 +86,7 @@ export const useTickets = () => {
     }
   };
 
-  return {
-    tickets,
-    isLoading,
-    isError,
-    error: error ? (error as Error).message : null,
-    addTicket,
-    editTicket,
-    removeTicket,
-    refreshTickets: refetch,
-  };
+  return { addTicket, editTicket, removeTicket };
 };
 
 export const useTicket = (id: string) => {

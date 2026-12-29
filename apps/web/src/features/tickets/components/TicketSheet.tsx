@@ -14,7 +14,7 @@ import { Skeleton } from "@/components/ui/skeleton"
 
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { toAssigneeId, UNASSIGNED } from "@/features/users/hooks/useAssigneeOptions"
-import { useTicket, useTickets } from "../hooks/useTickets"
+import { useTicket, useTicketActions } from "../hooks/useTickets"
 import { TicketForm, TicketFormValues } from "./TicketForm"
 import { Badge } from "@/components/ui/badge"
 import { useParams } from "next/navigation"
@@ -79,7 +79,7 @@ export function TicketSheet({
 }: TicketSheetProps) {
     const params = useParams();
     const { user } = useAuth()
-    const { addTicket, editTicket } = useTickets()
+    const { addTicket, editTicket } = useTicketActions()
     const [isPending, setIsPending] = useState(false)
 
     const {

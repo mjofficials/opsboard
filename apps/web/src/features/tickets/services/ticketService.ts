@@ -2,8 +2,8 @@ import { apiClient } from '@/lib/api/apiClient';
 import { Ticket } from '../types';
 
 export const ticketService = {
-  async getTickets() {
-    const { data } = await apiClient.get<Ticket[]>('/tickets');
+  async getTickets(projectId?: string) {
+    const { data } = await apiClient.get<Ticket[]>(projectId ? `/tickets?projectId=${projectId}` : '/tickets');
     return data;
   },
 

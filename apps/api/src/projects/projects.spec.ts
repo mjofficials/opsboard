@@ -22,6 +22,12 @@ describe('Projects', () => {
     expect(prisma.project.findMany.mock.calls[0][0].where).toEqual({ organizationId: ORG });
   });
 
+  it('lists the newest first', async () => {
+    signInAs('VIEWER');
+    await call('get', '/projects').expect(200);
+    expect(prisma.project.findMany.mock.calls[0][0].orderBy).toEqual({ createdAt: 'desc' });
+  });
+
   it('creates a project in the active organization, whatever the request says', async () => {
     signInAs('ADMIN');
     await call('post', '/projects', { name: 'Website', status: 'ACTIVE', organizationId: OTHER_ORG, createdBy: 'someone' }).expect(201);

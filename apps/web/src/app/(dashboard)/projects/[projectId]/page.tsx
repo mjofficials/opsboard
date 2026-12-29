@@ -1,13 +1,15 @@
 "use client"
 
 import { NoTicketsIllustration } from "@/components/brand/illustrations"
+import { ALL, FilterSelect, SearchInput } from "@/components/common/ListFilters"
 import { Loading } from "@/components/common/Loading"
 import { Button } from "@/components/ui/button"
 import { useProject } from "@/features/projects/hooks/useProjects"
 import { TicketSheet, TicketSheetMode } from "@/features/tickets/components/TicketSheet"
 import { TicketWorkspaceDetail } from "@/features/tickets/components/TicketWorkspaceDetail"
 import { useTickets } from "@/features/tickets/hooks/useTickets"
-import { TICKET_PRIORITY_CLASSES } from "@/features/tickets/enums"
+import { TICKET_PRIORITIES, TICKET_PRIORITY_CLASSES, TICKET_STATUSES } from "@/features/tickets/enums"
+import { matchesSearch } from "@/lib/matchesSearch"
 import { formatDate, toTitleCase } from "@/lib/utils"
 import { ArrowLeft, Plus, Ticket as TicketIcon } from "lucide-react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
@@ -20,6 +22,8 @@ interface SheetState {
   ticketId?: string
 }
 
+const toOptions = (values: readonly string[]) => values.map((value) => ({ value, label: toTitleCase(value) }))
+
 const CLOSED: SheetState = { open: false, mode: "create" }
 
 export default function ProjectWorkspacePage({ params }: { params: Promise<{ projectId: string }> }) {
@@ -27,16 +31,23 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
   const searchParams = useSearchParams()
   const { projectId } = use(params)
   const [sheet, setSheet] = useState<SheetState>(CLOSED)
+  const [search, setSearch] = useState("")
+  const [status, setStatus] = useState(ALL)
+  const [priority, setPriority] = useState(ALL)
 
   const ticketId = searchParams.get("ticketId")
 
   const { data: project, isLoading: projectLoading } = useProject(projectId)
-  const { tickets, isLoading: ticketsLoading } = useTickets()
+  const { tickets = [], isLoading: ticketsLoading } = useTickets(projectId)
   const { user } = useAuth()
   
   const isViewer = user?.role === 'VIEWER'
 
-  const projectTickets = tickets?.filter(t => t.projectId === projectId) || []
+  const shownTickets = tickets.filter((ticket) =>
+    (status === ALL || ticket.status === status) &&
+    (priority === ALL || ticket.priority === priority) &&
+    matchesSearch(search, [ticket.title, ticket.description, ticket.assignee?.name])
+  )
 
   if (projectLoading || ticketsLoading) {
     return <Loading text="Loading workspace..." />
@@ -74,21 +85,45 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
           {/* Left Pane: Ticket List */}
           <div className="w-1/3 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden shrink-0">
             <div className="p-4 border-b bg-muted/30 font-medium flex items-center justify-between">
-              <span>Issues ({projectTickets.length})</span>
+              <span>{`Issues (${shownTickets.length === tickets.length ? "" : `${shownTickets.length} of `}${tickets.length})`}</span>
               {!isViewer && (
                 <Button size="sm" className="h-8 shadow-sm" onClick={() => openSheet("create")}>
                   <Plus className="mr-2 h-4 w-4" /> Add Ticket
                 </Button>
               )}
             </div>
+            {tickets.length > 0 && (
+              <div className="grid grid-cols-2 gap-2 border-b p-2">
+                <SearchInput label="Search tickets" value={search} onChange={setSearch} className="col-span-2" />
+                <FilterSelect
+                  label="Status"
+                  allLabel="All statuses"
+                  options={toOptions(TICKET_STATUSES)}
+                  value={status}
+                  onChange={setStatus}
+                  className="w-full"
+                />
+                <FilterSelect
+                  label="Priority"
+                  allLabel="All priorities"
+                  options={toOptions(TICKET_PRIORITIES)}
+                  value={priority}
+                  onChange={setPriority}
+                  className="w-full"
+                />
+              </div>
+            )}
             <div className="flex-1 overflow-y-auto p-2 space-y-2">
-              {projectTickets.length === 0 ? (
+              {tickets.length > 0 && shownTickets.length === 0 && (
+                <p className="p-8 text-center text-sm text-muted-foreground">No tickets match your search.</p>
+              )}
+              {tickets.length === 0 ? (
                 <div className="flex flex-col items-center gap-3 p-8 text-center text-sm text-muted-foreground">
                   <NoTicketsIllustration />
                   No tickets in this project yet.
                 </div>
               ) : (
-                projectTickets.map((ticket) => {
+                shownTickets.map((ticket) => {
                   const isSelected = ticket.id === ticketId;
                   return (
                     <button

@@ -37,12 +37,14 @@ export class TicketsService {
     if (projectId) {
       return this.prisma.ticket.findMany({
         where: { projectId, project: { organizationId } },
-        include: { ...USER_RELATIONS }
+        include: { ...USER_RELATIONS },
+        orderBy: { createdAt: 'desc' },
       });
     }
     return this.prisma.ticket.findMany({
       where: { project: { organizationId } },
-      include: { ...USER_RELATIONS, project: true }
+      include: { ...USER_RELATIONS, project: true },
+      orderBy: { createdAt: 'desc' },
     });
   }
 

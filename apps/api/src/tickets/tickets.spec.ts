@@ -45,6 +45,11 @@ describe('Tickets', () => {
     expect(prisma.ticket.update).not.toHaveBeenCalled();
   });
 
+  it.each(['/tickets', `/tickets?projectId=${PROJECT}`])('lists the newest first for %s', async path => {
+    await call('get', path).expect(200);
+    expect(prisma.ticket.findMany.mock.calls[0][0].orderBy).toEqual({ createdAt: 'desc' });
+  });
+
   it('can unassign a ticket', async () => {
     await call('patch', '/tickets/t', { assigneeId: null }).expect(200);
     expect(prisma.ticket.update.mock.calls[0][0].data).toEqual({ assigneeId: null });

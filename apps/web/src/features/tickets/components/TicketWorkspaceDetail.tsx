@@ -1,7 +1,7 @@
 "use client"
 
 import { useState, useEffect } from "react"
-import { useTicket, useTickets } from "@/features/tickets/hooks/useTickets"
+import { useTicket, useTicketActions } from "@/features/tickets/hooks/useTickets"
 import { useAuth } from "@/features/auth/hooks/useAuth"
 import { TicketForm, TicketFormValues } from "@/features/tickets/components/TicketForm"
 import { toAssigneeId, UNASSIGNED } from "@/features/users/hooks/useAssigneeOptions"
@@ -20,7 +20,7 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
   const [isEditing, setIsEditing] = useState(false)
   const [isDeleteDialogOpen, setIsDeleteDialogOpen] = useState(false)
   const { data: ticket, isLoading } = useTicket(ticketId)
-  const { editTicket, removeTicket } = useTickets()
+  const { editTicket, removeTicket } = useTicketActions()
   const { user } = useAuth()
   
   const isViewer = user?.role === 'VIEWER'

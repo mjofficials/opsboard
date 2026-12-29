@@ -29,6 +29,7 @@ export class ProjectsService {
     return this.prisma.project.findMany({
       where: { organizationId },
       include: WITH_ASSIGNEE,
+      orderBy: { createdAt: 'desc' },
     });
   }
 

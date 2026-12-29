@@ -23,3 +23,8 @@ const useAddress = () =>
 export const useRouter = () => router;
 export const usePathname = () => useAddress().split('?')[0];
 export const useSearchParams = () => new URLSearchParams(useAddress().split('?')[1]);
+/** Only the pages under /projects/[projectId] have one. */
+export const useParams = () => {
+  const projectId = useAddress().match(/^\/projects\/([^/?]+)/)?.[1];
+  return projectId ? { projectId } : {};
+};
