@@ -1,6 +1,8 @@
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { assertAssigneeInOrganization } from '../users/membership.js';
+import { CreateTicketDto } from './dto/create-ticket.dto.js';
+import { UpdateTicketDto } from './dto/update-ticket.dto.js';
 import { PUBLIC_USER_SELECT } from '../users/user-select.js';
 
 const USER_RELATIONS = {
@@ -12,7 +14,7 @@ const USER_RELATIONS = {
 export class TicketsService {
   constructor(private readonly prisma: PrismaService) {}
 
-  async create(createTicketDto: any, userId: string, projectId: string, organizationId: string) {
+  async create(createTicketDto: CreateTicketDto, userId: string, projectId: string, organizationId: string) {
     await this.assertProjectInOrganization(projectId, organizationId);
     if (createTicketDto.assigneeId) {
       await assertAssigneeInOrganization(this.prisma, createTicketDto.assigneeId, organizationId);
@@ -53,11 +55,9 @@ export class TicketsService {
     return ticket;
   }
 
-  async update(id: string, updateTicketDto: any, organizationId: string) {
+  async update(id: string, updateTicketDto: UpdateTicketDto, organizationId: string) {
     const ticket = await this.findOne(id, organizationId);
 
-    // Copy known fields only: the body is not validated, and passing it straight to
-    // Prisma would allow nested writes to related records such as users.
     const { title, description, status, priority, projectId, assigneeId } = updateTicketDto;
     if (projectId !== undefined) await this.assertProjectInOrganization(projectId, organizationId);
     if (assigneeId && assigneeId !== ticket.assigneeId) {
@@ -86,9 +86,8 @@ export class TicketsService {
     });
   }
 
-  private async assertProjectInOrganization(projectId: unknown, organizationId: string) {
-    const project = typeof projectId === 'string'
-      && await this.prisma.project.findFirst({ where: { id: projectId, organizationId } });
+  private async assertProjectInOrganization(projectId: string, organizationId: string) {
+    const project = await this.prisma.project.findFirst({ where: { id: projectId, organizationId } });
     if (!project) throw new NotFoundException('Project not found or access denied');
   }
 }

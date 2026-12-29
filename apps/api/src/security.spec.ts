@@ -130,6 +130,25 @@ describe('API access control', () => {
       await call('patch', `/organizations/${ORG}`, { name: 'x' }).expect(200);
     });
 
+    it('cannot choose their own plan', async () => {
+      prisma.organization.findUnique.mockResolvedValue({ id: ORG });
+      prisma.organization.create.mockResolvedValue({ id: ORG });
+      signInAs('OWNER');
+      await call('post', '/organizations', { name: 'x', plan: 'ENTERPRISE' }).expect(201);
+      await call('patch', `/organizations/${ORG}`, { name: 'x', plan: 'ENTERPRISE' }).expect(200);
+      expect(prisma.organization.create.mock.calls[0][0].data).toEqual({ name: 'x' });
+      expect(prisma.organization.update.mock.calls[0][0].data).toEqual({ name: 'x' });
+    });
+
+    it('refuses a logo that is missing or larger than 2 MB', async () => {
+      prisma.organization.findUnique.mockResolvedValue({ id: ORG });
+      signInAs('OWNER');
+      await call('post', `/organizations/${ORG}/avatar`).expect(400);
+      await call('post', `/organizations/${ORG}/avatar`)
+        .attach('file', Buffer.alloc(2 * 1024 * 1024 + 1), { filename: 'logo.png', contentType: 'image/png' })
+        .expect(413);
+    });
+
     it('can only be deleted by an owner', async () => {
       prisma.organization.findUnique.mockResolvedValue({ id: ORG });
       signInAs('ADMIN');
@@ -157,8 +176,8 @@ describe('API access control', () => {
       signInAs('MEMBER'); prisma.ticket.findFirst.mockResolvedValue({ id: TICKET });
       await call('patch', `/tickets/${TICKET}`, { title: 'T', creator: { update: { password: 'x' } } }).expect(200);
       expect(prisma.ticket.update.mock.calls[0][0].data).toEqual({ title: 'T' });
-      await call('patch', `/tickets/${TICKET}`, { projectId: 'foreign' }).expect(404);
-      await call('patch', `/tickets/${TICKET}`, { assigneeId: 'foreign' }).expect(404);
+      await call('patch', `/tickets/${TICKET}`, { projectId: OTHER_ORG }).expect(404);
+      await call('patch', `/tickets/${TICKET}`, { assigneeId: OTHER_ORG }).expect(404);
       expect(prisma.ticket.update).toHaveBeenCalledTimes(1);
     });
   });

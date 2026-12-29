@@ -54,6 +54,14 @@ describe('general settings', () => {
     expect(sidebarEntry()).toMatchObject({ logo_path: 'https://files.example.com/logo.png' });
   });
 
+  it('only offers image types that the API accepts', async () => {
+    fakeApi(load);
+    signIn(person('OWNER'));
+    renderPage(<GeneralSettingsPage />);
+    await screen.findByRole('button', { name: 'Upload Logo' });
+    expect(fileInput().accept).toBe('image/png,image/jpeg,image/gif,image/webp');
+  });
+
   it('shows why a logo was refused', async () => {
     fakeApi({ ...load, [`POST ${ORGANIZATION}/avatar`]: fail(400, 'Bucket not found') });
     signIn(person('OWNER'));

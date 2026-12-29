@@ -75,7 +75,7 @@ export default function GeneralSettingsPage() {
       <Card>
         <CardHeader>
           <CardTitle className="text-base">Organization Logo</CardTitle>
-          <CardDescription>Shown across the dashboard and emails.</CardDescription>
+          <CardDescription>PNG, JPEG, GIF or WebP, up to 2 MB.</CardDescription>
         </CardHeader>
         <CardContent className="flex items-center gap-4">
           <Avatar className="h-16 w-16">
@@ -98,7 +98,7 @@ export default function GeneralSettingsPage() {
               <input
                 ref={fileInputRef}
                 type="file"
-                accept="image/*"
+                accept="image/png,image/jpeg,image/gif,image/webp"
                 className="hidden"
                 onChange={handleAvatarUpload}
               />

@@ -1,7 +1,7 @@
-import { IsString, IsNotEmpty, IsOptional, IsEnum } from 'class-validator';
+import { IsString, IsNotEmpty, IsOptional } from 'class-validator';
 import { ApiProperty } from '@nestjs/swagger';
-import { PlanType } from '@prisma/client';
 
+// The plan is left out on purpose: people must not be able to choose their own
 export class CreateOrganizationDto {
   @ApiProperty({ description: 'The name of the organization' })
   @IsString()
@@ -12,11 +12,6 @@ export class CreateOrganizationDto {
   @IsString()
   @IsOptional()
   logoPath?: string;
-
-  @ApiProperty({ description: 'The plan of the organization', required: false, enum: PlanType })
-  @IsEnum(PlanType)
-  @IsOptional()
-  plan?: PlanType;
 
   @ApiProperty({ description: 'The billing email of the organization', required: false })
   @IsString()

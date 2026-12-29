@@ -2,6 +2,8 @@ import { ConfigService } from '@nestjs/config';
 import type { PrismaService } from '../prisma/prisma.service.js';
 import { OrganizationsService } from './organizations.service.js';
 
+const PNG = Buffer.from([0x89, 0x50, 0x4e, 0x47, 0x0d, 0x0a, 0x1a, 0x0a]);
+
 describe('uploading a logo', () => {
   afterEach(() => vi.unstubAllGlobals());
 
@@ -16,7 +18,7 @@ describe('uploading a logo', () => {
         new ConfigService({ SUPABASE_URL, SUPABASE_KEY: 'key' }),
       );
 
-      const file = { originalname: 'logo.png', mimetype: 'image/png', buffer: Buffer.from('x') } as Express.Multer.File;
+      const file = { originalname: 'logo.png', mimetype: 'image/png', buffer: PNG } as Express.Multer.File;
       const { url } = await service.uploadAvatar('org', file);
 
       expect(String(fetch.mock.calls[0][0])).toMatch(/^https:\/\/project\.supabase\.co\/storage\/v1\/object\/organizations\/avatars\//);
@@ -24,4 +26,38 @@ describe('uploading a logo', () => {
       expect(organization.update).toHaveBeenCalledWith({ where: { id: 'org' }, data: { logoPath: url } });
     },
   );
+
+  /** Uploads to a fake storage service, and returns the requests it received. */
+  async function upload(buffer: Buffer, originalname: string, mimetype: string) {
+    const fetch = vi.fn(async (..._args: unknown[]) => Response.json({ Id: '1', Key: 'k' }));
+    vi.stubGlobal('fetch', fetch);
+    const organization = { findUnique: vi.fn(async () => ({ id: 'org' })), update: vi.fn() };
+    const service = new OrganizationsService(
+      { organization } as unknown as PrismaService,
+      new ConfigService({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_KEY: 'key' }),
+    );
+    const result = service.uploadAvatar('org', { originalname, mimetype, buffer } as Express.Multer.File);
+    return { result, fetch };
+  }
+
+  it.each([
+    ['png', 'image/png', PNG],
+    ['jpg', 'image/jpeg', Buffer.from([0xff, 0xd8, 0xff, 0xe0])],
+    ['gif', 'image/gif', Buffer.from('GIF89a')],
+    ['webp', 'image/webp', Buffer.from('RIFF\0\0\0\0WEBP')],
+  ])('stores a %s under its real type, whatever the browser says', async (extension, type, buffer) => {
+    const { result, fetch } = await upload(buffer, 'logo.html', 'text/html');
+    expect((await result).url).toMatch(new RegExp(`\\.${extension}$`));
+    const { headers } = fetch.mock.calls[0][1] as RequestInit;
+    expect(new Headers(headers).get('content-type')).toBe(type);
+  });
+
+  it.each([
+    ['a web page', '<html></html>'],
+    ['an SVG, which can contain scripts', '<svg xmlns="http://www.w3.org/2000/svg"/>'],
+  ])('refuses %s named .png', async (_, content) => {
+    const { result, fetch } = await upload(Buffer.from(content), 'logo.png', 'image/png');
+    await expect(result).rejects.toThrow('The logo must be a PNG, JPEG, GIF or WebP image');
+    expect(fetch).not.toHaveBeenCalled();
+  });
 });

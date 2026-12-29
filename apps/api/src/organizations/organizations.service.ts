@@ -8,6 +8,7 @@ import { createClient, SupabaseClient } from '@supabase/supabase-js';
 import WebSocket from 'ws';
 import type { Role } from '@prisma/client';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
+import { detectImageType } from './image-type.js';
 
 
 @Injectable()
@@ -89,21 +90,23 @@ export class OrganizationsService {
     });
   }
 
-  async uploadAvatar(id: string, file: Express.Multer.File) {
+  async uploadAvatar(id: string, file?: Express.Multer.File) {
     await this.findOne(id);
+
+    const image = file && detectImageType(file.buffer);
+    if (!image) throw new BadRequestException('The logo must be a PNG, JPEG, GIF or WebP image');
 
     if (!this.supabase) {
       throw new BadRequestException('Supabase credentials not configured');
     }
 
-    const fileExt = file.originalname.split('.').pop();
-    const fileName = `${id}-${Date.now()}.${fileExt}`;
+    const fileName = `${id}-${Date.now()}.${image.extension}`;
     const filePath = `avatars/${fileName}`;
 
-    const { data, error } = await this.supabase.storage
+    const { error } = await this.supabase.storage
       .from('organizations') // assuming bucket is 'organizations'
       .upload(filePath, file.buffer, {
-        contentType: file.mimetype,
+        contentType: image.mimeType,
         upsert: true,
       });
 

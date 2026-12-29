@@ -8,9 +8,8 @@ export class CreateTicketDto {
   @IsNotEmpty()
   title!: string;
 
-  @ApiProperty({ example: 'The login button is misaligned on mobile screens', description: 'Detailed description of the ticket' })
+  @ApiProperty({ example: 'The login button is misaligned on mobile screens', description: 'Detailed description of the ticket. May be empty' })
   @IsString()
-  @IsNotEmpty()
   description!: string;
 
   @ApiPropertyOptional({ enum: TicketStatus, default: TicketStatus.OPEN })
@@ -28,8 +27,8 @@ export class CreateTicketDto {
   @IsNotEmpty()
   projectId!: string;
 
-  @ApiPropertyOptional({ description: 'The UUID of the user assigned to this ticket' })
+  @ApiPropertyOptional({ type: String, nullable: true, description: 'The UUID of the user assigned to this ticket, or null for nobody' })
   @IsUUID()
   @IsOptional()
-  assigneeId?: string;
+  assigneeId?: string | null;
 }

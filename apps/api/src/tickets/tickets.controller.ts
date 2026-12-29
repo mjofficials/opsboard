@@ -5,7 +5,7 @@ import { UpdateTicketDto } from './dto/update-ticket.dto.js';
 import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { Roles } from '../auth/roles.decorator.js';
 import { RolesGuard } from '../auth/roles.guard.js';
-import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags } from '@nestjs/swagger';
+import { ApiCookieAuth, ApiOperation, ApiTags } from '@nestjs/swagger';
 
 @ApiTags('Tickets')
 @ApiCookieAuth('access_token')
@@ -20,7 +20,7 @@ export class TicketsController {
   @Post()
   @Roles('ADMIN', 'OWNER', 'MEMBER')
   @ApiOperation({ summary: 'Create a ticket' })
-  create(@Body() createTicketDto: any, @Req() req: any) {
+  create(@Body() createTicketDto: CreateTicketDto, @Req() req: any) {
     return this.ticketsService.create(createTicketDto, req.user.id, createTicketDto.projectId, req.user.organizationId);
   }
 
@@ -45,7 +45,7 @@ export class TicketsController {
   @Patch(':id')
   @Roles('ADMIN', 'OWNER', 'MEMBER')
   @ApiOperation({ summary: 'Update a ticket' })
-  update(@Param('id') id: string, @Body() updateTicketDto: any, @Req() req: any) {
+  update(@Param('id') id: string, @Body() updateTicketDto: UpdateTicketDto, @Req() req: any) {
     return this.ticketsService.update(id, updateTicketDto, req.user.organizationId);
   }
 

@@ -20,6 +20,8 @@ import { JwtAuthGuard } from '../auth/jwt-auth.guard.js';
 import { ApiCookieAuth, ApiOperation, ApiResponse, ApiTags, ApiConsumes, ApiBody } from '@nestjs/swagger';
 import { FileInterceptor } from '@nestjs/platform-express';
 
+const MAX_LOGO_BYTES = 2 * 1024 * 1024;
+
 @ApiTags('Organizations')
 @ApiCookieAuth('access_token')
 @UseGuards(JwtAuthGuard)
@@ -64,7 +66,7 @@ export class OrganizationsController {
   }
 
   @Post(':id/avatar')
-  @UseInterceptors(FileInterceptor('file')) // the frontend sends 'file' maybe? Let's check frontend. Usually 'file' or 'avatar'
+  @UseInterceptors(FileInterceptor('file', { limits: { fileSize: MAX_LOGO_BYTES } }))
   @ApiOperation({ summary: 'Upload organization avatar' })
   @ApiConsumes('multipart/form-data')
   @ApiBody({
@@ -79,7 +81,9 @@ export class OrganizationsController {
     },
   })
   @ApiResponse({ status: 201, description: 'Avatar uploaded successfully.', schema: { example: { url: 'https://...' } } })
-  uploadAvatar(@Param('id') id: string, @UploadedFile() file: Express.Multer.File, @Req() req: any) {
+  @ApiResponse({ status: 400, description: 'The file is missing, or not a PNG, JPEG, GIF or WebP image.' })
+  @ApiResponse({ status: 413, description: 'The file is larger than 2 MB.' })
+  uploadAvatar(@Param('id') id: string, @UploadedFile() file: Express.Multer.File | undefined, @Req() req: any) {
     this.organizationsService.assertAccess(req.user, id, ['ADMIN', 'OWNER']);
     return this.organizationsService.uploadAvatar(id, file);
   }
