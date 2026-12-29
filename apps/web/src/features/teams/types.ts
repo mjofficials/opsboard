@@ -8,6 +8,7 @@ export interface TeamMember {
     role: string;
     status: TeamMemberStatus;
     createdAt: string;
+    inviteExpiresAt?: string | null;
 }
 
 /** What the invite page can see before the person has logged in. */

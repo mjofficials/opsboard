@@ -3,6 +3,7 @@ import { randomBytes } from 'crypto';
 import { EmailService } from '../email/email.service.js';
 import { PrismaService } from '../prisma/prisma.service.js';
 import { TeamFilterDto } from './dto/team-filter.dto.js';
+import { assertInviteNotExpired, INVITE_LIFETIME_DAYS, isInviteExpired, newInviteExpiry } from './invite-expiry.js';
 import { removeMembership } from '../users/membership.js';
 import { CreateTeamDto } from './dto/create-team.dto.js';
 import type { AuthenticatedUser } from '../auth/authenticated-user.js';
@@ -36,12 +37,12 @@ export class TeamsService {
     if (existing?.status === 'ACCEPTED') {
       throw new ConflictException('This person is already a member');
     }
-    if (existing?.status === 'PENDING') {
+    if (existing?.status === 'PENDING' && !isInviteExpired(existing)) {
       throw new ConflictException('Invitation already sent to this email');
     }
 
     const inviteToken = randomBytes(32).toString('hex');
-    const invite = { email, role: role || 'MEMBER', status: 'PENDING', inviteToken } as const;
+    const invite = { email, role: role || 'MEMBER', status: 'PENDING', inviteToken, inviteExpiresAt: newInviteExpiry() } as const;
     const omit = { inviteToken: true } as const; // the token is only for the invited person
 
     // A rejected or expired invitation is sent again by reusing its row
@@ -52,7 +53,7 @@ export class TeamsService {
     await this.emailService.sendLink(
       email,
       'You have been invited to join Opsboard',
-      'You have been invited to join an organization on Opsboard.',
+      `You have been invited to join an organization on Opsboard. The link expires in ${INVITE_LIFETIME_DAYS} days.`,
       { label: 'Click here to accept the invitation', url: this.emailService.webUrl(`/invite?token=${inviteToken}`) },
     );
 
@@ -61,6 +62,11 @@ export class TeamsService {
 
   async findAll(teamFilterDto: TeamFilterDto, organizationId: string) {
     const {role, status} = teamFilterDto;
+
+    await this.prisma.organizationMember.updateMany({
+      where: { organizationId, status: 'PENDING', inviteExpiresAt: { lte: new Date() } },
+      data: { status: 'EXPIRED' },
+    });
 
     return this.prisma.organizationMember.findMany({
       where: { 
@@ -98,8 +104,9 @@ export class TeamsService {
   async findInviteByToken(token: string) {
     const member = await this.prisma.organizationMember.findUnique({
       where: { inviteToken: token },
-      select: { email: true, role: true, status: true, organization: { select: { name: true } } },
+      select: { email: true, role: true, status: true, inviteExpiresAt: true, organization: { select: { name: true } } },
     });
+    if (member) assertInviteNotExpired(member);
     if (!member || member.status !== 'PENDING') {
       throw new NotFoundException('This invitation is invalid or has already been used');
     }
@@ -122,6 +129,7 @@ export class TeamsService {
     
     if (!member) throw new NotFoundException('Invalid or expired invitation token');
     if (!isSameEmail(member.email, email)) throw new ConflictException('This invitation was sent to a different email address');
+    assertInviteNotExpired(member);
     if (member.status !== 'PENDING') throw new ConflictException('This invitation has already been processed');
     await this.assertNotMember(userId, member.organizationId);
 
@@ -171,6 +179,7 @@ export class TeamsService {
     if (!emailVerified) throw new ForbiddenException('Please confirm your email address first');
     const member = await this.prisma.organizationMember.findUnique({ where: { id } });
     if (!member || !isSameEmail(member.email, email)) throw new NotFoundException('Invitation not found');
+    assertInviteNotExpired(member);
     if (member.status !== 'PENDING') throw new ConflictException('This invitation has already been processed');
     return member;
   }

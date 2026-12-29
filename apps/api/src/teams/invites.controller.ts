@@ -15,6 +15,7 @@ export class InvitesController {
   @ApiOperation({ summary: 'Get a pending invitation by its token' })
   @ApiResponse({ status: 200, description: 'Who the invitation is for, and which organization sent it.' })
   @ApiResponse({ status: 404, description: 'The token is invalid or has already been used.' })
+  @ApiResponse({ status: 410, description: 'The invitation has expired.' })
   findOne(@Param('token') token: string) {
     return this.teamsService.findInviteByToken(token);
   }

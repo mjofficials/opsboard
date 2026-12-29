@@ -54,6 +54,12 @@ export default function TeamsPage() {
       header: 'Created Date',
       cell: ({ row }) => formatDate(row.original.createdAt),
     },
+    {
+      id: 'inviteExpiresAt',
+      header: 'Invite Expires',
+      cell: ({ row: { original: { status, inviteExpiresAt } } }) =>
+        inviteExpiresAt && (status === 'PENDING' || status === 'EXPIRED') ? formatDate(inviteExpiresAt) : '-',
+    },
   ];
 
   const handleSubmit = async (data: InviteFormValues) => {
@@ -69,6 +75,15 @@ export default function TeamsPage() {
       toast.error('Failed to invite team member', { description: error });
     }
     setIsOpen(false);
+  };
+
+  const handleSendAgain = async ({ email, role }: TeamMember) => {
+    const { error } = await addTeamMember({ email, role } as Omit<TeamMember, 'id' | 'createdAt'>);
+    if (!error) {
+      toast.success('Invitation sent again');
+    } else {
+      toast.error('Failed to send the invitation again', { description: error });
+    }
   };
 
   const handleDelete = async (id: string) => {
@@ -124,6 +139,12 @@ export default function TeamsPage() {
           empty={isError ? undefined : {
             illustration: <NoTeamIllustration />,
             text: statusFilter === 'ALL' ? 'No team members yet' : `No ${statusFilter.toLowerCase()} team members`,
+          }}
+          extraAction={{
+            label: 'Send again',
+            onClick: handleSendAgain,
+            isShown: ({ status, role }) =>
+              (status === 'EXPIRED' || status === 'REJECTED') && (user?.role === 'OWNER' || role !== 'OWNER'),
           }}
           handleDelete={isAdminOrOwner ? (args) => handleDelete(args.id) : undefined}
           canDelete={(row) => (user?.role === 'OWNER' || row.role !== 'OWNER') && row.userId !== user?.id}

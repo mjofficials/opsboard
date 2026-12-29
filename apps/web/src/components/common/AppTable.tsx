@@ -46,6 +46,8 @@ interface AppTableProps<TData, TValue> {
   /** Hide Edit or Delete on rows where they are not allowed. */
   canEdit?: (args: TData) => boolean
   canDelete?: (args: TData) => boolean
+  /** One more menu item, on the rows where `isShown` allows it. */
+  extraAction?: { label: string; onClick: (args: TData) => void; isShown: (args: TData) => boolean }
   /** Shown when there are no rows. */
   empty?: { illustration: React.ReactNode; text: string }
 }
@@ -60,6 +62,7 @@ export function AppTable<TData, TValue>({
   handleReject,
   canEdit,
   canDelete,
+  extraAction,
   empty = NO_RESULTS,
 }: AppTableProps<TData, TValue>) {
   const [sorting, setSorting] = React.useState<SortingState>([])
@@ -75,7 +78,8 @@ export function AppTable<TData, TValue>({
       cell: ({ row }) => {
         const showEdit = handleEdit && (canEdit?.(row.original) ?? true)
         const showDelete = handleDelete && (canDelete?.(row.original) ?? true)
-        if (!handleView && !showEdit && !showDelete && !handleAccept && !handleReject) return null
+        const showExtra = extraAction?.isShown(row.original)
+        if (!handleView && !showEdit && !showDelete && !showExtra && !handleAccept && !handleReject) return null
 
         return (
           <DropdownMenu>
@@ -88,6 +92,7 @@ export function AppTable<TData, TValue>({
               <DropdownMenuGroup>
                 {handleView && <DropdownMenuItem onClick={() => handleView?.(row.original)}>View</DropdownMenuItem>}
                 {showEdit && <DropdownMenuItem onClick={() => handleEdit?.(row.original)}>Edit</DropdownMenuItem>}
+                {showExtra && <DropdownMenuItem onClick={() => extraAction?.onClick(row.original)}>{extraAction?.label}</DropdownMenuItem>}
                 {handleAccept && <DropdownMenuItem onClick={() => handleAccept?.(row.original)}>Accept</DropdownMenuItem>}
                 {handleReject && <DropdownMenuItem onClick={() => handleReject?.(row.original)}>Reject</DropdownMenuItem>}
                 {showDelete && <DropdownMenuItem

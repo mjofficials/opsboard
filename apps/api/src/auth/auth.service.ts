@@ -5,6 +5,7 @@ import { Prisma } from '@prisma/client';
 import * as bcrypt from 'bcrypt';
 import { createHash, randomBytes } from 'crypto';
 import { EmailService } from '../email/email.service.js';
+import { isInviteExpired } from '../teams/invite-expiry.js';
 import { LoginDto } from './dto/login.dto.js';
 import { RegisterDto } from './dto/register.dto.js';
 
@@ -282,8 +283,8 @@ export class AuthService {
     if (!inviteToken) return false;
     const invite = await this.prisma.organizationMember.findUnique({
       where: { inviteToken },
-      select: { email: true, status: true },
+      select: { email: true, status: true, inviteExpiresAt: true },
     });
-    return invite?.status === 'PENDING' && invite.email.toLowerCase() === email.toLowerCase();
+    return invite?.status === 'PENDING' && !isInviteExpired(invite) && invite.email.toLowerCase() === email.toLowerCase();
   }
 }
