@@ -107,6 +107,11 @@ export default function RegisterPage() {
           <Button type="submit" className="w-full text-md h-11" isLoading={isLoading}>
             Create account
           </Button>
+          <p className="text-center text-sm">
+            Our{" "}
+            <Link href="/privacy" className="font-semibold text-primary hover:underline">privacy policy</Link>
+            {" "}says what we store about you.
+          </p>
 
           <div className="text-center text-sm">
             Already have an account?{" "}
