@@ -48,7 +48,7 @@ export default function ProjectsPage() {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
-        <Button variant="link" className="cursor-pointer" onClick={() => router.push(`/projects/${row.original.id}`)}>
+        <Button variant="link" className="h-auto cursor-pointer text-left max-lg:px-0 max-lg:whitespace-normal" onClick={() => router.push(`/projects/${row.original.id}`)}>
           {row.getValue("name")}
         </Button>
       ),
@@ -65,15 +65,18 @@ export default function ProjectsPage() {
     {
       id: "assignee",
       header: "Assignee",
+      meta: { className: "max-md:hidden" },
       accessorFn: (project) => project.assignee?.name ?? "Unassigned",
     },
     {
       accessorKey: "description",
       header: "Description",
+      meta: { className: "max-lg:hidden" },
     },
     {
       accessorKey: "createdAt",
       header: "Created Date",
+      meta: { className: "max-lg:hidden" },
       cell: ({ row }) => formatDate(row.original.createdAt),
     },
   ]

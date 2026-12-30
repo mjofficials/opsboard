@@ -35,7 +35,7 @@ export default function UsersPage() {
       accessorKey: "name",
       header: "Name",
       cell: ({ row }) => (
-        <Button variant="link" className="cursor-pointer" onClick={() => openSheet("view", row.original.id as string)}>
+        <Button variant="link" className="h-auto cursor-pointer text-left max-lg:px-0 max-lg:whitespace-normal" onClick={() => openSheet("view", row.original.id as string)}>
           {row.getValue("name")}
         </Button>
       ),
@@ -43,6 +43,7 @@ export default function UsersPage() {
     {
       accessorKey: "email",
       header: "Email",
+      meta: { className: "max-lg:hidden" },
     },
     {
       accessorKey: "role",
@@ -51,6 +52,7 @@ export default function UsersPage() {
     {
       accessorKey: "status",
       header: "Status",
+      meta: { className: "max-md:hidden" },
       cell: ({ row }) => (
         <span className="capitalize px-2 py-1 rounded border text-xs bg-muted">
           {row.getValue("status")}
@@ -60,6 +62,7 @@ export default function UsersPage() {
     {
       accessorKey: "createdAt",
       header: "Created Date",
+      meta: { className: "max-lg:hidden" },
       cell: ({ row }) => formatDate(row.original.createdAt),
     }
   ];

@@ -30,10 +30,12 @@ export default function TeamsPage() {
     {
       accessorKey: 'email',
       header: 'Email',
+      meta: { className: 'max-lg:wrap-anywhere' },
     },
     {
       accessorKey: 'role',
       header: 'Role',
+      meta: { className: 'max-md:hidden' },
       cell: ({ row }) => (
         <span className="capitalize px-2 py-1 rounded border text-xs bg-muted">
           {row.getValue('role')}
@@ -52,11 +54,13 @@ export default function TeamsPage() {
     {
       accessorKey: 'createdAt',
       header: 'Created Date',
+      meta: { className: 'max-lg:hidden' },
       cell: ({ row }) => formatDate(row.original.createdAt),
     },
     {
       id: 'inviteExpiresAt',
       header: 'Invite Expires',
+      meta: { className: 'max-lg:hidden' },
       cell: ({ row: { original: { status, inviteExpiresAt } } }) =>
         inviteExpiresAt && (status === 'PENDING' || status === 'EXPIRED') ? formatDate(inviteExpiresAt) : '-',
     },
@@ -103,11 +107,11 @@ export default function TeamsPage() {
 
   return (
     <div className="space-y-6">
-      <div className="flex items-center justify-between">
+      <div className="flex flex-wrap items-center justify-between gap-4">
         <h1 className="text-3xl font-bold tracking-tight">Team Members</h1>
-        <div className="flex items-center gap-4">
+        <div className="flex items-center gap-4 max-sm:w-full max-sm:gap-3">
           <Select value={statusFilter} onValueChange={setStatusFilter}>
-            <SelectTrigger className="w-[180px] h-9">
+            <SelectTrigger className="h-9 w-[180px] max-sm:min-w-0 max-sm:flex-1">
               <SelectValue placeholder="Select Status" />
             </SelectTrigger>
             <SelectContent>

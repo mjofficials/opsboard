@@ -13,6 +13,7 @@ import { matchesSearch } from "@/lib/matchesSearch"
 import { formatDate, toTitleCase } from "@/lib/utils"
 import { ArrowLeft, Plus, Ticket as TicketIcon } from "lucide-react"
 import { useAuth } from "@/features/auth/hooks/useAuth"
+import Link from "next/link"
 import { useRouter, useSearchParams } from "next/navigation"
 import { use, useState } from "react"
 
@@ -68,7 +69,8 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
 
   return (
     <>
-      <div className="flex flex-col h-[calc(100vh-6rem)] overflow-hidden">
+      {/* Below lg there is no room for both panes: an open ticket takes the place of the list */}
+      <div className="flex flex-col lg:h-[calc(100vh-6rem)] lg:overflow-hidden">
         {/* Header */}
         <div className="flex items-center gap-4 pb-4 border-b shrink-0">
           <Button variant="ghost" size="icon" className="cursor-pointer" onClick={() => router.push("/projects")}>
@@ -76,14 +78,20 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
           </Button>
           <div>
             <h1 className="text-2xl font-bold tracking-tight">{project.name}</h1>
-            <p className="text-sm text-muted-foreground">{project.description}</p>
+            <p className={`text-sm text-muted-foreground ${ticketId ? "max-lg:hidden" : ""}`}>{project.description}</p>
           </div>
         </div>
 
+        {ticketId && (
+          <Button asChild variant="outline" size="sm" className="mt-4 self-start lg:hidden">
+            <Link href={`/projects/${projectId}`}><ArrowLeft /> All tickets</Link>
+          </Button>
+        )}
+
         {/* Split Pane */}
-        <div className="flex flex-1 overflow-hidden pt-4 gap-6">
+        <div className="flex flex-1 pt-4 gap-6 lg:overflow-hidden">
           {/* Left Pane: Ticket List */}
-          <div className="w-1/3 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden shrink-0">
+          <div className={`w-full lg:w-1/3 lg:min-w-80 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden shrink-0 ${ticketId ? "max-lg:hidden" : ""}`}>
             <div className="p-4 border-b bg-muted/30 font-medium flex items-center justify-between">
               <span>{`Issues (${shownTickets.length === tickets.length ? "" : `${shownTickets.length} of `}${tickets.length})`}</span>
               {!isViewer && (
@@ -153,7 +161,7 @@ export default function ProjectWorkspacePage({ params }: { params: Promise<{ pro
           </div>
 
           {/* Right Pane: Ticket Detail & Comments */}
-          <div className="flex-1 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden">
+          <div className={`min-w-0 flex-1 flex flex-col border rounded-lg bg-card shadow-glass overflow-hidden ${ticketId ? "" : "max-lg:hidden"}`}>
             {ticketId ? (
               <TicketWorkspaceDetail ticketId={ticketId} />
             ) : (

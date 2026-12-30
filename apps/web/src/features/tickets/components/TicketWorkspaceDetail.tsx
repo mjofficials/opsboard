@@ -72,11 +72,11 @@ export function TicketWorkspaceDetail({ ticketId }: TicketWorkspaceDetailProps) 
     <>
       <div className="flex flex-col h-full overflow-y-auto">
         {/* Top action bar */}
-        <div className="flex justify-between items-center p-4 border-b shrink-0 bg-muted/10">
-          <h2 className="text-lg font-semibold tracking-tight">
+        <div className="flex flex-wrap justify-between items-center gap-3 p-4 lg:flex-nowrap border-b shrink-0 bg-muted/10">
+          <h2 className="min-w-0 text-lg font-semibold tracking-tight wrap-anywhere">
             {isEditing ? "Edit Ticket" : ticket.title}
           </h2>
-          <div>
+          <div className="shrink-0">
             {!isViewer && (
               !isEditing ? (
                 <Button size="sm" onClick={() => setIsEditing(true)}>

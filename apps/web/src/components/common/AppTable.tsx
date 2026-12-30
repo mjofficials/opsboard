@@ -3,6 +3,7 @@
 import * as React from "react"
 import {
   ColumnDef,
+  RowData,
   flexRender,
   getCoreRowModel,
   useReactTable,
@@ -31,6 +32,14 @@ import { NoResultsIllustration } from "@/components/brand/illustrations"
 import { Button } from "@/components/ui/button"
 
 import { ConfirmDialog } from "@/components/common/ConfirmDialog"
+
+declare module "@tanstack/react-table" {
+  // eslint-disable-next-line @typescript-eslint/no-unused-vars -- must match the library's declaration
+  interface ColumnMeta<TData extends RowData, TValue> {
+    /** For the header and every cell, such as "max-md:hidden" to leave a column out on phones. */
+    className?: string
+  }
+}
 
 const NO_RESULTS = { illustration: <NoResultsIllustration />, text: "No results found." }
 
@@ -132,7 +141,7 @@ export function AppTable<TData, TValue>({
               <TableRow key={headerGroup.id}>
                 {headerGroup.headers.map((header) => {
                   return (
-                    <TableHead key={header.id}>
+                    <TableHead key={header.id} className={header.column.columnDef.meta?.className}>
                       {header.isPlaceholder
                         ? null
                         : flexRender(
@@ -153,7 +162,7 @@ export function AppTable<TData, TValue>({
                   data-state={row.getIsSelected() && "selected"}
                 >
                   {row.getVisibleCells().map((cell) => (
-                    <TableCell key={cell.id}>
+                    <TableCell key={cell.id} className={cell.column.columnDef.meta?.className}>
                       {flexRender(cell.column.columnDef.cell, cell.getContext())}
                     </TableCell>
                   ))}

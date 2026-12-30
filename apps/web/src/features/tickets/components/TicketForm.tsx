@@ -74,7 +74,7 @@ export function TicketForm({
                 }}
             >
                 <CardContent className="space-y-4">
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
                         <AppInput
                             name="title"
                             label="Ticket Title"
@@ -122,13 +122,13 @@ export function TicketForm({
                             label="Detailed Description"
                             placeholder="Please describe the issue in detail..."
                             disabled={isReadOnly}
-                            className="col-span-2"
+                            className="sm:col-span-2"
                         />
                     </div>
                 </CardContent>
                 <CardFooter className="flex justify-end mt-5">
                     {isReadOnly && (
-                        <Button type="button" variant="outline" className="mr-4" onClick={() => { router.push("/projects") }}>
+                        <Button type="button" variant="outline" className="mr-4 max-lg:hidden" onClick={() => { router.push("/projects") }}>
                             Back
                         </Button>
                     )}

@@ -14,9 +14,9 @@ export default function SettingsLayout({
   const isMember = user?.role === 'MEMBER';
 
   return (
-    <div className="flex h-full gap-8 p-6">
+    <div className="flex flex-col gap-6 lg:h-full lg:flex-row lg:gap-8 lg:p-6">
       <SettingsSidebar isAdmin={isAdmin} isOwner={isOwner} isMember={isMember} />
-      <div className="flex-1 min-w-0 max-w-2xl">
+      <div className="min-w-0 max-w-2xl lg:flex-1">
         {children}
       </div>
     </div>

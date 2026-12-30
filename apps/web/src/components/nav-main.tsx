@@ -9,7 +9,8 @@ import {
   SidebarGroup,
   SidebarMenu,
   SidebarMenuButton,
-  SidebarMenuItem
+  SidebarMenuItem,
+  useSidebar
 } from "@/components/ui/sidebar"
 import { useRouter } from "next/navigation"
 
@@ -28,6 +29,13 @@ export function NavMain({
   }[]
 }) {
   const router = useRouter();
+  const { setOpenMobile } = useSidebar();
+
+  const open = (url: string) => {
+    router.push(url);
+    setOpenMobile(false); // on phones the menu covers the page
+  };
+
   return (
     <SidebarGroup>
       <SidebarMenu>
@@ -42,7 +50,7 @@ export function NavMain({
               <SidebarMenuButton
                 className="cursor-pointer"
                 tooltip={item.title}
-                onClick={() => router.push(item.url)}
+                onClick={() => open(item.url)}
                 isActive={item.isActive}
               >
                 {item.icon && <item.icon />}

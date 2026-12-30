@@ -65,7 +65,7 @@ describe('tickets of a project', () => {
 
   beforeEach(() => goTo('/projects/p1'));
 
-  async function open() {
+  async function open(routes = {}) {
     const api = fakeApi({
       'GET /projects/p1': { id: 'p1', name: 'Website', description: '' },
       'GET /tickets?projectId=p1': [
@@ -74,6 +74,7 @@ describe('tickets of a project', () => {
         ticket('Old bug', 'CLOSED', 'URGENT'),
       ],
       'GET /users': [],
+      ...routes,
     });
     signIn(person('ADMIN'));
     let ui!: Ui;
@@ -113,5 +114,16 @@ describe('tickets of a project', () => {
     const { ui } = await open();
     await ui.type(screen.getByRole('searchbox', { name: 'Search tickets' }), 'nothing like this');
     expect(screen.getByText('No tickets match your search.')).toBeInTheDocument();
+  });
+
+  it('has a way back to the list from an open ticket, for phones', async () => {
+    const { ui } = await open({
+      'GET /tickets/Fix login': ticket('Fix login', 'OPEN', 'URGENT'),
+      'GET /tickets/Fix login/comments': [],
+    });
+    expect(screen.queryByRole('link', { name: 'All tickets' })).not.toBeInTheDocument();
+    await ui.click(screen.getByText('Fix login'));
+    expect(await screen.findByRole('heading', { name: 'Fix login' })).toBeInTheDocument();
+    expect(screen.getByRole('link', { name: 'All tickets' })).toHaveAttribute('href', '/projects/p1');
   });
 });

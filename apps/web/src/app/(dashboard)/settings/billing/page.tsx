@@ -83,8 +83,8 @@ export default function BillingPage() {
             <CardHeader>
               <CardTitle className="text-base">Plans</CardTitle>
             </CardHeader>
-            <CardContent>
-              <ul aria-label="Plans" className="grid grid-cols-1 gap-3 sm:grid-cols-3">
+            <CardContent className="@container">
+              <ul aria-label="Plans" className="grid grid-cols-1 gap-3 @md:grid-cols-3">
                 {billing.plans.map((plan) => {
                   const isCurrent = plan.plan === billing.plan;
                   return (

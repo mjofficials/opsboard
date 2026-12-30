@@ -37,7 +37,7 @@ export function TeamSwitcher({
   };
   onTeamChange?: (teamId: string) => void;
 }) {
-  const { isMobile } = useSidebar();
+  const { isMobile, setOpenMobile } = useSidebar();
   const [isAddOpen, setIsAddOpen] = useState(false);
 
   if (!activeTeam) {
@@ -80,6 +80,7 @@ export function TeamSwitcher({
                 onClick={() => {
                   if (onTeamChange && team.id) {
                     onTeamChange(team.id);
+                    setOpenMobile(false);
                   }
                 }}
                 className="cursor-pointer gap-2 p-2"
