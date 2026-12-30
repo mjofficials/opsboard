@@ -1,4 +1,4 @@
-import { Injectable, NotFoundException, BadRequestException, ForbiddenException } from '@nestjs/common';
+import { Injectable, NotFoundException, BadRequestException, ForbiddenException, BadGatewayException } from '@nestjs/common';
 import 'multer';
 import { CreateOrganizationDto } from './dto/create-organization.dto.js';
 import { UpdateOrganizationDto } from './dto/update-organization.dto.js';
@@ -86,11 +86,26 @@ export class OrganizationsService {
   }
 
   async remove(id: string) {
-    await this.findOne(id);
+    const { logoPath } = await this.findOne(id);
     await this.subscriptionsService.stopBeforeDeletion(id);
+    if (logoPath) await this.deleteLogos(id);
     return this.prisma.organization.delete({
       where: { id },
     });
+  }
+
+  /** Every upload adds a new file, so there can be older logos as well as the current one. */
+  private async deleteLogos(id: string) {
+    if (!this.supabase) return;
+    const files = this.supabase.storage.from('organizations');
+    const failed = new BadGatewayException('The logo could not be deleted. Please try again.');
+
+    const { data: found, error } = await files.list('avatars', { search: `${id}-`, limit: 1000 });
+    if (error) throw failed;
+    const paths = found.filter(({ name }) => name.startsWith(`${id}-`)).map(({ name }) => `avatars/${name}`);
+    if (paths.length === 0) return;
+    const { error: deletionError } = await files.remove(paths);
+    if (deletionError) throw failed;
   }
 
   async uploadAvatar(id: string, file?: Express.Multer.File) {

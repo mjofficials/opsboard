@@ -64,3 +64,46 @@ describe('uploading a logo', () => {
     expect(fetch).not.toHaveBeenCalled();
   });
 });
+
+describe('deleting an organization', () => {
+  afterEach(() => vi.unstubAllGlobals());
+
+  /** Storage answers in turn: the files it finds, then what it deleted. */
+  function setup(logoPath: string | null, deletion = () => Response.json([{ name: 'deleted' }])) {
+    const fetch = vi.fn(async (url: unknown, _init?: RequestInit) =>
+      String(url).includes('/object/list/')
+        ? Response.json([{ name: 'org-1.png' }, { name: 'org-2.webp' }, { name: 'other-org-3.png' }])
+        : deletion());
+    vi.stubGlobal('fetch', fetch);
+    const organization = { findUnique: vi.fn(async () => ({ id: 'org', logoPath })), delete: vi.fn() };
+    const service = new OrganizationsService(
+      { organization } as unknown as PrismaService,
+      new ConfigService({ SUPABASE_URL: 'https://project.supabase.co', SUPABASE_KEY: 'key' }),
+      { stopBeforeDeletion: vi.fn() } as unknown as SubscriptionsService,
+    );
+    return { service, fetch, organization };
+  }
+
+  it('also deletes every logo it ever had, and no one else\'s', async () => {
+    const { service, fetch, organization } = setup('https://project.supabase.co/logo.png');
+    await service.remove('org');
+    const [url, init] = fetch.mock.calls.at(-1)!;
+    expect(String(url)).toBe('https://project.supabase.co/storage/v1/object/organizations');
+    expect(init?.method).toBe('DELETE');
+    expect(JSON.parse(String(init?.body))).toEqual({ prefixes: ['avatars/org-1.png', 'avatars/org-2.webp'] });
+    expect(organization.delete).toHaveBeenCalledWith({ where: { id: 'org' } });
+  });
+
+  it('does not need storage when there was never a logo', async () => {
+    const { service, fetch, organization } = setup(null);
+    await service.remove('org');
+    expect(fetch).not.toHaveBeenCalled();
+    expect(organization.delete).toHaveBeenCalled();
+  });
+
+  it('can be tried again when the logos could not be deleted', async () => {
+    const { service, organization } = setup('logo', () => Response.json({ message: 'down' }, { status: 500 }));
+    await expect(service.remove('org')).rejects.toThrow('The logo could not be deleted. Please try again.');
+    expect(organization.delete).not.toHaveBeenCalled();
+  });
+});
