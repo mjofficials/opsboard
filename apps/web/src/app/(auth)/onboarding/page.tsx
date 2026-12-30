@@ -17,14 +17,14 @@ import {
 
 export default function OnboardingPage() {
   const router = useRouter();
-  const { user, isLoading, createOrganization } = useAuth();
+  const { user, isLoading, isInitialized, createOrganization } = useAuth();
   const [orgName, setOrgName] = useState("");
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   // Route guard — only fires once auth status is resolved
   useEffect(() => {
-    if (isLoading) return;
+    if (isLoading || !isInitialized) return; // after a refresh, nobody is known until the API has answered
 
     if (!user) {
       router.replace("/login");
@@ -34,7 +34,7 @@ export default function OnboardingPage() {
     if (user?.organizationId) {
       router.replace("/dashboard");
     }
-  }, [user, isLoading, router]);
+  }, [user, isLoading, isInitialized, router]);
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();

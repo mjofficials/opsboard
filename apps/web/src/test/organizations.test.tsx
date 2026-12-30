@@ -41,6 +41,23 @@ describe('opening the app', () => {
     await waitFor(() => expect(currentPath()).toBe('/onboarding'));
   });
 
+  it('stays on the page to create one after a refresh', async () => {
+    fakeApi({ 'GET /auth/me': { user: { id: 'me', name: 'Me', email: 'me@example.com', organizations: [] } } });
+    goTo('/onboarding');
+    renderPage(<OnboardingPage />);
+
+    expect(await screen.findByLabelText('Organization Name')).toBeVisible();
+    expect(currentPath()).toBe('/onboarding');
+  });
+
+  it('sends people who are not signed in from there to the login page', async () => {
+    fakeApi({ 'GET /auth/me': fail(401, 'Unauthorized') });
+    goTo('/onboarding');
+    renderPage(<OnboardingPage />);
+
+    await waitFor(() => expect(currentPath()).toBe('/login'));
+  });
+
   it('keeps the organization that was selected last time', async () => {
     localStorage.setItem('activeOrgId', BETA);
     fakeApi({ 'GET /auth/me': { user: person('OWNER', 'MEMBER') }, ...dataPerOrganization });
